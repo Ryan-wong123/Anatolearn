@@ -121,7 +121,10 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
   const customMarkerSignature=(config.custom_markers || []).map(m =>
     `${m.id}:${m.meshIndex}:${m.position.x}:${m.position.y}:${m.position.z}:${m.normal.x}:${m.normal.y}:${m.normal.z}:${m.region?.projectedMask?.maskPoints?.length || 0}`).join('|');
   const markerUpdaterRef=useRef<((markers:QuizCustomMarker[])=>void)|null>(null);
+  // customMarkerSignature already encodes the marker geometry, so depending on
+  // config.custom_markers (a new array each render) would only add redundant runs.
   useEffect(()=>{if(authoring==='matching')markerUpdaterRef.current?.(config.custom_markers || []);},
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [authoring,customMarkerSignature]);
   const area=useRef<HTMLDivElement>(null);
   const [model,setModel]=useState<ModelRecord|null>(null);
@@ -483,7 +486,9 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
       });
       renderer.dispose();renderer.forceContextLoss();if(container.contains(canvas))container.removeChild(canvas);
     };
-  // Recreate on question/model switch, not per answer update.
+  // Recreate on question/model switch, not per answer update. Marker data is
+  // tracked through markerIdsSignature; config itself is read when the scene loads.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[model,records,format,markerIdsSignature,review,authoring]);
 
   const viewerPanel = (

@@ -630,6 +630,9 @@ export default function Quizzes() {
       if (summary) void reviewAttempt(summary);
       else setRouteError('This attempt was not found in your history.');
     }
+    // handleResumeQuiz/reviewAttempt are recreated every render; routeHydration
+    // guarantees each route hydrates once, so they are intentionally not dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, role, activeQuiz, loading, quizzes, history.loading, attemptHistory]);
 
   // Browser Back within /quizzes/* must clear the in-memory attempt as well.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Annotation } from './types';
 
 export type StudyMode = 'explore' | 'overview' | 'revision';
@@ -49,26 +49,26 @@ export default function StudyModeControls({ mode, annotations, selected, onStep,
   const midpoint = viewport.width / 2;
   const [sideById, setSideById] = useState<Record<number, 'left' | 'right'>>({});
 
-  useEffect(() => {
-    if (mode !== 'overview' || viewport.width === 0) return;
+  // Adjust the remembered label sides while rendering (React's "derive state
+  // from props" pattern) rather than in an effect, so there is no extra
+  // cascading render. setState is a no-op unless a label actually changed side.
+  if (mode === 'overview' && viewport.width !== 0) {
     const threshold = viewport.width * SIDE_HYSTERESIS_FRACTION;
-    setSideById((previous) => {
-      let next: Record<number, 'left' | 'right'> | null = null;
-      for (const point of labels) {
-        const priorSide = previous[point.id];
-        const desiredSide = priorSide == null
-          ? (point.x < midpoint ? 'left' : 'right')
-          : priorSide === 'left'
-            ? (point.x > midpoint + threshold ? 'right' : 'left')
-            : (point.x < midpoint - threshold ? 'left' : 'right');
-        if (desiredSide !== priorSide) {
-          if (!next) next = { ...previous };
-          next[point.id] = desiredSide;
-        }
+    let next: Record<number, 'left' | 'right'> | null = null;
+    for (const point of labels) {
+      const priorSide = sideById[point.id];
+      const desiredSide = priorSide == null
+        ? (point.x < midpoint ? 'left' : 'right')
+        : priorSide === 'left'
+          ? (point.x > midpoint + threshold ? 'right' : 'left')
+          : (point.x < midpoint - threshold ? 'left' : 'right');
+      if (desiredSide !== priorSide) {
+        if (!next) next = { ...sideById };
+        next[point.id] = desiredSide;
       }
-      return next ?? previous;
-    });
-  }, [labels, midpoint, mode, viewport.width]);
+    }
+    if (next) setSideById(next);
+  }
 
   const available = labels.map((point) => ({ point, annotation: annotations.find((item) => item.id === point.id) }))
     .filter((entry): entry is { point: StudyLabelPoint; annotation: Annotation } => Boolean(entry.annotation));
