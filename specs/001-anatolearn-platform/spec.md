@@ -293,15 +293,15 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **SC-003**: A student can go from login to viewing a selected label's description and playing its linked video in under 2 minutes on first use without training (NFR-1).
 - **SC-004**: A teacher can upload a model, place a label, link a video and publish it in a single session without editing code (PRD 1).
 - **SC-005**: A student never sees unpublished content or another programme's content, and a non-downloadable model is never delivered (FR-20, FR-AC-2, NFR-16).
-- **SC-006**: A standard-sized model (up to 50 MB) is loaded and shown within 1 second under normal network conditions (NFR-7, NFR-10).
-- **SC-007**: The platform supports about 1,000 concurrent student users during teaching sessions without noticeable degradation (NFR-8).
+- **SC-006**: On a student's first visit (nothing cached), a standard-sized model (up to 50 MB) is loaded and shown within 1 second under normal network conditions (NFR-7, NFR-10).
+- **SC-007**: The platform supports about 1,000 concurrent student users during teaching sessions, of whom about half are loading a model or video at the same moment, without noticeable degradation (NFR-8).
 - **SC-008**: Every documented core flow (User Stories 1-6) works in current Chrome, Edge, Firefox and Safari with no console errors (NFR-17, QG-5).
 - **SC-009**: Moving viewer pages in and out repeatedly leaves no growth in scenes, listeners or running animation loops (QG-4, NFR-6).
 - **SC-010**: Uploaded teaching content survives normal operation and a backup restore without loss (NFR-27, NFR-28).
 
 ## Assumptions
 
-- Owner clarification, 2026-12-06: "standard size" means a model file up to 50 MB and the target load time is 1 second; the platform must account for about 1,000 concurrent students. "Normal network conditions" is not yet defined; the 1-second target for 50 MB implies roughly 400 Mbit/s of throughput, so the plan must decide whether it is measured from the server, a CDN edge or a cached copy.
+- Owner clarification, 2026-12-06: "standard size" means a model file up to 50 MB and the target load time is 1 second; the platform must account for about 1,000 concurrent students. Owner clarification, 2026-12-06 (second): the 1-second target applies to a first visit, and half of the 1,000 students are assumed to be loading a model or video at once. "Normal network conditions" is still not defined; the 1-second target for 50 MB implies roughly 400 Mbit/s of throughput, so the plan must decide whether it is measured from the server, a CDN edge or a cached copy.
 - Users are allied-health students (PT, OT, Radiography, Nursing), teachers and a small number of administrators, using a modern desktop browser; mobile is basic-responsive only.
 - Prototype fixtures in PRD section 10 are demo data; API-backed content does not have to match them.
 - Cloud storage migration is architecture-ready but out of scope for this phase (FR-50, FR-51, FR-CS-1, FR-CS-2, NFR-24 stay deferred); the confirmed cloud platform is still TBC.

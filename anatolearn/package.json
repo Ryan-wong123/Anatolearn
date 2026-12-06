@@ -14,7 +14,9 @@
     "test:browser": "playwright test",
     "test:browser:report": "playwright show-report",
     "test:browser:summary": "node tests/browser/report-summary.mjs",
-    "test:e2e": "playwright test -c playwright.e2e.config.mjs"
+    "test:e2e": "playwright test -c playwright.e2e.config.mjs",
+    "test:perf": "playwright test -c playwright.perf.config.mjs",
+    "test:load": "node tests/performance/load/student-journey.mjs"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",

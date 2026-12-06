@@ -18,8 +18,8 @@
 
 - [x] T001 [CC] Clear frontend lint errors so CI lint passes (`anatolearn/src/components/viewer/StudyModeControls.tsx`, `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, `anatolearn/src/pages/Quizzes.tsx`); evidence: `docs/testing_log.md` entry of 6 December 2026
 - [x] T002 [CC] Initialise Spec Kit, add the constitution, spec and plan (`.specify/`, `specs/001-anatolearn-platform/`)
-- [ ] T003 [CC] Run the database-backed suites and record results: `npm run migrate`, `npm run test:integration`, `npm run test:cache` in `anatolearn/backend` (quickstart section 2); append to `docs/testing_log.md`
-- [ ] T004 [P] [CC] Run `npm run test:browser` and `npm run test:e2e` in `anatolearn` and record pass/fail counts and any console errors in `docs/testing_log.md` (quickstart section 3)
+- [x] T003 [CC] Run the database-backed suites and record results: `npm run migrate`, `npm run test:integration`, `npm run test:cache` in `anatolearn/backend` (quickstart section 2); append to `docs/testing_log.md` — done 2026-12-06: migrations applied (26), `test:integration` 92/92, `test:cache` 1/1 against local PostgreSQL 16 and Redis
+- [ ] T004 [P] [CC] (partial 2026-12-06: `test:e2e` 7/7 pass; `test:browser` cannot run without the Docker Compose app, still open) Run `npm run test:browser` and `npm run test:e2e` in `anatolearn` and record pass/fail counts and any console errors in `docs/testing_log.md` (quickstart section 3)
 
 **Checkpoint**: baseline recorded; later regressions can be told apart from existing failures.
 
@@ -29,10 +29,10 @@
 
 **Purpose**: measurements and decisions that later tasks depend on.
 
-- [ ] T005 [CC] Ask the owner to define "normal network conditions" and whether SC-006 means first visit or repeat visit (research R1); record the answer in `spec.md` Assumptions and `research.md`
-- [ ] T006 [CC] Ask the owner for the SC-007 load profile (share of users loading models/videos at once; research R2); record it in `spec.md` and `research.md`
-- [ ] T007 [P] [CC] Add a repeatable model load-time benchmark (Playwright script under `anatolearn/tests/performance/model-load.spec.mjs`) that reports time to first rendered frame for a 50 MB GLB, first and repeat visit; add a `test:perf` script to `anatolearn/package.json`
-- [ ] T008 [P] [CC] Add a 1,000-user load-test script for the student journey (login, list models, open model, play video, take quiz) under `anatolearn/tests/performance/load/`, with a README on running it against the Kubernetes overlay
+- [ ] T005 [CC] (partial 2026-12-06: owner answered first visit; the reference network is still not named) Ask the owner to define "normal network conditions" and whether SC-006 means first visit or repeat visit (research R1); record the answer in `spec.md` Assumptions and `research.md`
+- [x] T006 [CC] Ask the owner for the SC-007 load profile (share of users loading models/videos at once; research R2); record it in `spec.md` and `research.md` — answered 2026-12-06: half of the 1,000 students load a model or video at once; recorded in spec.md and research.md
+- [x] T007 [P] [CC] Add a repeatable model load-time benchmark (Playwright script under `anatolearn/tests/performance/model-load.spec.mjs`) that reports time to first rendered frame for a 50 MB GLB, first and repeat visit; add a `test:perf` script to `anatolearn/package.json` — done 2026-12-06: `npm run test:perf` (`anatolearn/playwright.perf.config.mjs`, `anatolearn/tests/performance/`)
+- [x] T008 [P] [CC] Add a 1,000-user load-test script for the student journey (login, list models, open model, play video, take quiz) under `anatolearn/tests/performance/load/`, with a README on running it against the Kubernetes overlay — done 2026-12-06: `npm run test:load` plus `seed.mjs` in `anatolearn/tests/performance/load/`; first local run recorded in research.md
 
 **Checkpoint**: SC-006 and SC-007 can now be measured; implementation tasks below use these as their pass criteria.
 
@@ -112,13 +112,13 @@
 
 **Purpose**: meet the owner's targets. Pass criteria are the T007 and T008 measurements on the reference network and load profile from T005/T006.
 
-- [ ] T025 [US2] Measure the current 50 MB first-visit and repeat-visit load time with T007 and record the baseline in `docs/testing_log.md` (SC-006)
+- [x] T025 [US2] Measure the current 50 MB first-visit and repeat-visit load time with T007 and record the baseline in `docs/testing_log.md` (SC-006) — done 2026-12-06: first visit 1,404 ms unthrottled, 6,359 ms at 100 Mbit/s (research R1)
 - [ ] T026 [US2] Replace `Cache-Control: private, no-store` on authorised model, video and caption responses with private caching plus validators (ETag/Last-Modified, conditional and Range requests) in `anatolearn/backend/src/modules/assets/assets.service.js` and `anatolearn/backend/src/http/controller.js`, without allowing shared-cache storage (NFR-13); add regression tests that responses are never `public`
 - [ ] T027 [US2] Remove the per-request ownership query from the hot path: cache the access decision briefly in Redis (`anatolearn/backend/src/cache.js`) keyed by user and asset, or issue short-lived signed private URLs; keep revocation latency documented (`anatolearn/backend/src/modules/assets/assets.repository.js`)
 - [ ] T028 [US2] Add a model optimisation step that produces a compressed delivery copy (mesh and texture compression) at upload or via `anatolearn/backend/scripts/`, keeps the original for downloads (FR-19, FR-47), and records both sizes (`anatolearn/backend/src/modules/models/models.service.js`, data-model.md `Model`; WP2)
 - [ ] T029 [US2] Make the viewer loaders accept the compressed delivery format (Draco/meshopt/KTX2 decoders) in `anatolearn/src/components/viewer/` and `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, with a fallback for uncompressed models; extend `anatolearn/tests/model-formats.test.mjs`
 - [ ] T030 [US2] Re-measure with T007 and record whether SC-006 is met; if not, report the remaining gap and the cause, do not relax the target silently
-- [ ] T031 [CC] Run the T008 load test at 1,000 users on a staging deployment and record error rate, p95 latency, database connections and pod count (SC-007, NFR-8)
+- [ ] T031 [CC] (partial: a local single-process run is recorded in research R2; a staging run with the generator on a separate machine is still needed) Run the T008 load test at 1,000 users on a staging deployment and record error rate, p95 latency, database connections and pod count (SC-007, NFR-8)
 - [ ] T032 [CC] Size capacity from T031: HPA limits in `k8s/base/hpa.yaml`, `DB_POOL_MAX`, PgBouncer or `max_connections` in `k8s/` and `docs/Deployment.md`; serve large files from object storage with short-lived private URLs when `STORAGE_DRIVER=s3` (research R2)
 - [ ] T033 [CC] Re-run T031 after tuning and record whether SC-007 is met
 
@@ -161,4 +161,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 42 tasks (2 checked, 40 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 42 tasks (7 checked, 35 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.
