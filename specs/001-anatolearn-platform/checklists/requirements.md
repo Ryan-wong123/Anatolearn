@@ -13,9 +13,9 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (2 remain: SC-006 model load time, SC-007 concurrent students)
+- [x] No [NEEDS CLARIFICATION] markers remain (SC-006 and SC-007 answered by the owner on 2026-12-06)
 - [x] Requirements are testable and unambiguous
-- [x] Success criteria are measurable (except the two above)
+- [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
@@ -33,4 +33,4 @@
 
 - All 93 PRD requirement rows are carried over with unchanged IDs; `FR-AC-*`/`FR-ADM-*` were added from the confirmed account policies.
 - Some PRD requirements are inherently vague ("smooth", "acceptable", "user-friendly"); they are kept verbatim and bounded by the success criteria.
-- Items marked incomplete need the owner's answers before `/speckit-plan`; `/speckit-clarify` can collect them.
+- The only open item is whether the code meets the success criteria, which `/speckit-analyze` and `/speckit-converge` assess after planning.

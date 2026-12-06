@@ -1,0 +1,164 @@
+# Tasks: AnatoLearn Anatomy Education Platform
+
+**Input**: Design documents from `specs/001-anatolearn-platform/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api-routes.md, quickstart.md
+
+**Brownfield note**: the platform is already built, so these tasks are the **remaining work**: verification that each user story meets the spec, and the gaps in plan.md work packages WP1-WP6. A task is checked only after implementation, verification and documentation are done, with evidence in `docs/testing_log.md`. Tests are included because the constitution (principle VII) and the testing policy require them. Paths are relative to the repository root; the application root is `anatolearn/`.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1 sign-in and roles, US2 explore models, US3 videos and library, US4 quizzes, US5 teacher content, US6 administration; `CC` for cross-cutting
+- Requirement IDs refer to `spec.md`; `data-model.md` citations use `Entity.field`.
+
+## Phase 1: Setup and baseline
+
+**Purpose**: a trustworthy starting point.
+
+- [x] T001 [CC] Clear frontend lint errors so CI lint passes (`anatolearn/src/components/viewer/StudyModeControls.tsx`, `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, `anatolearn/src/pages/Quizzes.tsx`); evidence: `docs/testing_log.md` entry of 6 December 2026
+- [x] T002 [CC] Initialise Spec Kit, add the constitution, spec and plan (`.specify/`, `specs/001-anatolearn-platform/`)
+- [ ] T003 [CC] Run the database-backed suites and record results: `npm run migrate`, `npm run test:integration`, `npm run test:cache` in `anatolearn/backend` (quickstart section 2); append to `docs/testing_log.md`
+- [ ] T004 [P] [CC] Run `npm run test:browser` and `npm run test:e2e` in `anatolearn` and record pass/fail counts and any console errors in `docs/testing_log.md` (quickstart section 3)
+
+**Checkpoint**: baseline recorded; later regressions can be told apart from existing failures.
+
+---
+
+## Phase 2: Foundational (blocks the performance and quality work)
+
+**Purpose**: measurements and decisions that later tasks depend on.
+
+- [ ] T005 [CC] Ask the owner to define "normal network conditions" and whether SC-006 means first visit or repeat visit (research R1); record the answer in `spec.md` Assumptions and `research.md`
+- [ ] T006 [CC] Ask the owner for the SC-007 load profile (share of users loading models/videos at once; research R2); record it in `spec.md` and `research.md`
+- [ ] T007 [P] [CC] Add a repeatable model load-time benchmark (Playwright script under `anatolearn/tests/performance/model-load.spec.mjs`) that reports time to first rendered frame for a 50 MB GLB, first and repeat visit; add a `test:perf` script to `anatolearn/package.json`
+- [ ] T008 [P] [CC] Add a 1,000-user load-test script for the student journey (login, list models, open model, play video, take quiz) under `anatolearn/tests/performance/load/`, with a README on running it against the Kubernetes overlay
+
+**Checkpoint**: SC-006 and SC-007 can now be measured; implementation tasks below use these as their pass criteria.
+
+---
+
+## Phase 3: User Story 1 - Sign in and role-based access (Priority: P1) 
+
+**Goal**: SC-001, SC-002; FR-26 to FR-28, NFR-11 to NFR-13, FR-AC-1.
+
+**Independent Test**: quickstart section 4 steps 1 and 3 plus the integration suite from T003.
+
+- [ ] T009 [P] [US1] Add a route-guard regression test that fails when any route in `anatolearn/backend/src/modules/*/*.routes.js` outside the documented public list (register, login, MFA, logout, health, programmes; `contracts/api-routes.md`) lacks `authenticate`, in `anatolearn/backend/tests/routeGuards.test.js`; add it to the `test` script
+- [ ] T010 [P] [US1] Add API tests that a student gets 403/404 on every teacher-only write route in `contracts/api-routes.md` (direct request, no UI), in `anatolearn/backend/tests/studentWriteDenied.integration.test.js`
+- [ ] T011 [US1] Verify signed-out file access: request model, video, resource and caption URLs without a session and confirm refusal (`anatolearn/backend/src/modules/assets/assets.service.js`); record in `docs/testing_log.md`
+
+---
+
+## Phase 4: User Story 2 - Explore models and labels (Priority: P1) 
+
+**Goal**: FR-2 to FR-13, FR-21, FR-22; SC-003, SC-009.
+
+**Independent Test**: quickstart section 4 step 2; viewer lifecycle check from quickstart section 5.
+
+- [ ] T012 [P] [US2] Add a Playwright test that opens and closes the viewer 50 times and asserts renderer, canvas and listener counts do not grow (`anatolearn/tests/browser/viewer-lifecycle.spec.mjs`; SC-009, QG-4, constitution V)
+- [ ] T013 [P] [US2] Add a browser test for study-mode label sides staying stable while the camera settles, covering the render-time update in `anatolearn/src/components/viewer/StudyModeControls.tsx` (not covered by any automated test today)
+- [ ] T014 [US2] Verify label select, description, highlight and linked-video play for both roles and record console errors (FR-8 to FR-13, QG-4)
+
+---
+
+## Phase 5: User Story 3 - Videos and library (Priority: P2) 
+
+**Goal**: FR-14, FR-19, FR-20, FR-23 to FR-25, FR-35a, NFR-9a, FR-AC-2, NFR-16.
+
+**Independent Test**: quickstart section 4 step 3; programme-matrix tests below.
+
+- [ ] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2)
+- [ ] T016 [P] [US3] Add an integration test that a download request for a model with `models.downloadable = false` (data-model.md `Model.downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16)
+- [ ] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md`
+
+---
+
+## Phase 6: User Story 4 - Quizzes (Priority: P2) 
+
+**Goal**: FR-15 to FR-18, FR-42c; edge cases for timer expiry and refresh.
+
+**Independent Test**: quickstart section 4 step 5.
+
+- [ ] T018 [P] [US4] Add an integration test for timer expiry (attempt closed within the ten-second grace) and for resuming an attempt after reload (`anatolearn/backend/tests/quizTimer.integration.test.js`)
+- [ ] T019 [US4] Verify that a student sees only their own attempts and a teacher sees all (data-model.md `Attempt.student_id`; FR-17, FR-18) and record in `docs/testing_log.md`
+
+---
+
+## Phase 7: User Story 5 - Teacher content management (Priority: P1) 
+
+**Goal**: FR-29 to FR-49d, FR-SM-2, SC-004, NFR-25.
+
+**Independent Test**: quickstart section 4 step 4.
+
+- [ ] T020 [P] [US5] Add an integration test that deleting or unpublishing a model, annotation or video leaves linked labels, videos and quizzes consistent (data-model.md `Video.annotation_id`, `Annotation.model_id`; NFR-25) in `anatolearn/backend/tests/contentConsistency.integration.test.js`
+- [ ] T021 [P] [US5] Add upload-rejection tests for unsupported format, oversized file, mismatched signature and malicious archive for models, videos and resources (`anatolearn/backend/tests/uploadRejection.integration.test.js`; FR-33, NFR-14, NFR-4)
+- [ ] T022 [US5] Decide with the owner whether `.uasset` stays "export to GLB first" (current message in `anatolearn/backend/src/middleware/uploads.js`) or gets conversion support; update `docs/3d_model_tools.md` and spec Assumptions (FR-31, FR-47, NFR-18; research R6)
+- [ ] T023 [US5] Verify whether labels and metadata are preserved in downloaded files where the format allows (FR-48); fix or document the limit in `docs/3d_model_tools.md`
+
+---
+
+## Phase 8: User Story 6 - Administration (Priority: P3) 
+
+**Goal**: FR-ADM-1, FR-ADM-2, FR-AC-1.
+
+**Independent Test**: quickstart section 4 step 6.
+
+- [ ] T024 [P] [US6] Add an integration test that registration (with and without the teacher invite code) can never produce `admin` and that teacher and student tokens are refused on every users/audit route (`anatolearn/backend/tests/adminBoundary.integration.test.js`)
+
+---
+
+## Phase 9: Performance - SC-006 (model load) and SC-007 (capacity)
+
+**Purpose**: meet the owner's targets. Pass criteria are the T007 and T008 measurements on the reference network and load profile from T005/T006.
+
+- [ ] T025 [US2] Measure the current 50 MB first-visit and repeat-visit load time with T007 and record the baseline in `docs/testing_log.md` (SC-006)
+- [ ] T026 [US2] Replace `Cache-Control: private, no-store` on authorised model, video and caption responses with private caching plus validators (ETag/Last-Modified, conditional and Range requests) in `anatolearn/backend/src/modules/assets/assets.service.js` and `anatolearn/backend/src/http/controller.js`, without allowing shared-cache storage (NFR-13); add regression tests that responses are never `public`
+- [ ] T027 [US2] Remove the per-request ownership query from the hot path: cache the access decision briefly in Redis (`anatolearn/backend/src/cache.js`) keyed by user and asset, or issue short-lived signed private URLs; keep revocation latency documented (`anatolearn/backend/src/modules/assets/assets.repository.js`)
+- [ ] T028 [US2] Add a model optimisation step that produces a compressed delivery copy (mesh and texture compression) at upload or via `anatolearn/backend/scripts/`, keeps the original for downloads (FR-19, FR-47), and records both sizes (`anatolearn/backend/src/modules/models/models.service.js`, data-model.md `Model`; WP2)
+- [ ] T029 [US2] Make the viewer loaders accept the compressed delivery format (Draco/meshopt/KTX2 decoders) in `anatolearn/src/components/viewer/` and `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, with a fallback for uncompressed models; extend `anatolearn/tests/model-formats.test.mjs`
+- [ ] T030 [US2] Re-measure with T007 and record whether SC-006 is met; if not, report the remaining gap and the cause, do not relax the target silently
+- [ ] T031 [CC] Run the T008 load test at 1,000 users on a staging deployment and record error rate, p95 latency, database connections and pod count (SC-007, NFR-8)
+- [ ] T032 [CC] Size capacity from T031: HPA limits in `k8s/base/hpa.yaml`, `DB_POOL_MAX`, PgBouncer or `max_connections` in `k8s/` and `docs/Deployment.md`; serve large files from object storage with short-lived private URLs when `STORAGE_DRIVER=s3` (research R2)
+- [ ] T033 [CC] Re-run T031 after tuning and record whether SC-007 is met
+
+---
+
+## Phase 10: Quality and documentation (cross-cutting)
+
+- [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
+- [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
+- [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, research R4)
+- [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts) and with the S3 driver versus the "deferred" cloud requirements; ask the owner whether to amend the PRD (research R6)
+- [ ] T039 [CC] Run `ops/Backup.ps1 -VerifyRestore` (or the Kubernetes backup job and a restore into a scratch database) and confirm hashes and row counts match, then record it (SC-010, NFR-15, NFR-26 to NFR-28)
+- [ ] T040 [P] [US5] Verify question-bank reuse by body system and teacher material upload/organisation by programme end to end (FR-42a, FR-42b, FR-49a, FR-49c) and add a test for any gap found in `anatolearn/backend/tests/`
+- [ ] T041 [P] [CC] Run a usability and visual pass at 375, 768 and 1440 px in light and dark themes: consistent navigation (NFR-2), feedback on interaction (NFR-3), desktop sizes (NFR-5), readable contrast on translucent viewer panels (NFR-29), plus the axe results; record in `docs/testing_log.md` (QG-2, QG-3, NFR-1)
+- [ ] T042 [P] [US5] Verify importing externally created models and files exported from Sketchfab are accepted or rejected with a clear message (FR-32, FR-SM-1, NFR-19) and add the supported-source notes to `docs/3d_model_tools.md`
+- [ ] T038 [CC] Run `/speckit-analyze` and `/speckit-converge`, resolve findings, and update `docs/Architecture.md`, `docs/testing_log.md` and this file
+
+---
+
+## Dependencies and execution order
+
+- Phase 1 first. Phase 2 (T005-T008) blocks Phase 9; T005/T006 are owner questions and can be asked immediately.
+- Phases 3-8 (user stories) are independent of each other and of Phase 9; run in priority order P1 (US1, US2, US5), P2 (US3, US4), P3 (US6).
+- Phase 9 order: T025 -> T026/T027/T028 -> T029 -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
+- Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T042).
+
+## Parallel examples
+
+- T009, T010, T012, T013, T015, T016, T018, T020, T021 and T024 touch different test files and can run together.
+- T026 and T028 touch different modules and can proceed in parallel after T025.
+- T034, T035 and T036 are independent.
+
+## Implementation strategy
+
+1. **First slice**: Phase 1, then T005/T006 (owner answers) and T007/T008 (measurement). These carry no product risk and unblock everything.
+2. **Security confidence**: Phase 3 and Phase 7 tests (T009, T010, T016, T020, T021, T024) because access control is the platform's core promise.
+3. **Performance**: Phase 9, measuring before and after every change.
+4. **Quality**: Phase 10 in small branches.
+
+## Notes
+
+- Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
+- Task counts: 42 tasks (2 checked, 40 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.
