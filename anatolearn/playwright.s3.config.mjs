@@ -36,7 +36,7 @@ export default defineConfig({
         PORT: String(BACKEND_PORT), DATABASE_URL: databaseUrl, JWT_SECRET: jwtSecret, PUBLIC_DIR: join(tmpdir(), 'anatolearn-s3-e2e-public'),
         FRONTEND_ORIGINS: `http://localhost:${FRONTEND_PORT}`, DISABLE_RATE_LIMIT: 'true', MFA_REQUIRED: 'false', NODE_ENV: 'development',
         STORAGE_DRIVER: 's3', S3_BUCKET: 'anatolearn-e2e', AWS_REGION: 'us-east-1', S3_ENDPOINT: endpoint,
-        AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test',
+        AWS_ACCESS_KEY_ID: process.env.S3_TEST_ACCESS_KEY || 'test', AWS_SECRET_ACCESS_KEY: process.env.S3_TEST_SECRET_KEY || 'test',
       },
     },
     {

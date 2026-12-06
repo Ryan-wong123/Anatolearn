@@ -1,7 +1,5 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs/promises');
-const path = require('path');
 const bcrypt = require('bcryptjs');
 const pool = require('../src/db');
 const app = require('../src/server');
@@ -9,7 +7,8 @@ const storage = require('../src/storage');
 const cleanup = require('../src/assetCleanup');
 process.env.DISABLE_RATE_LIMIT = 'true';
 
-const onDisk = (assetPath) => fs.access(path.join(storage.ROOT, '.' + assetPath)).then(() => true, () => false);
+// Works for both storage drivers (local disk and S3).
+const onDisk = async (assetPath) => (await storage.statAsset(assetPath)) !== null;
 
 test('deleting content removes its stored files, and orphan cleanup finds what is left', async (t) => {
   const server = app.listen(0, '127.0.0.1');

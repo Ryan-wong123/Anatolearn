@@ -77,7 +77,7 @@ Add a CORS rule so browsers can fetch models, videos and captions straight from 
 aws s3api put-bucket-cors --bucket $BUCKET --cors-configuration '{"CORSRules":[{"AllowedOrigins":["https://anatolearn.example.com"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["Range"],"ExposeHeaders":["Content-Range","Accept-Ranges","Content-Length","Content-Type"],"MaxAgeSeconds":3000}]}'
 ```
 
-The bucket stays private (block public access remains on); the link carries the permission. The web tier's Content-Security-Policy must also allow the bucket origin: set it in `anatolearn/ops/nginx-asset-origin.conf` (Docker/EC2) or `anatolearn/k8s/overlays/production/nginx-asset-origin.conf` (Kubernetes), e.g. `https://BUCKET.s3.REGION.amazonaws.com`. Not verified against a real bucket yet (task T045). Optional: set `S3_PREFIX` (e.g. `prod`) to share one bucket between environments. Lifecycle rules for backups are added in step 13.
+The bucket stays private (block public access remains on); the link carries the permission. The web tier's Content-Security-Policy must also allow the bucket origin: set it in `anatolearn/ops/nginx-asset-origin.conf` (Docker/EC2) or `anatolearn/k8s/overlays/production/nginx-asset-origin.conf` (Kubernetes), e.g. `https://BUCKET.s3.REGION.amazonaws.com`. Tested against MinIO (origin gating only; MinIO has no per-bucket CORS API) but the rule above is not yet verified on real S3 (task T045). Optional: set `S3_PREFIX` (e.g. `prod`) to share one bucket between environments. Lifecycle rules for backups are added in step 13.
 
 ## 3. IAM role for the instance
 
