@@ -44,7 +44,7 @@ function controller(operation) {
             case 'status': return res.sendStatus(result.status);
             case 'send': return res.send(result.body);
             case 'file': return res.sendFile(result.path);
-            case 'object': return storage.sendObject(res, result.assetPath, { range: req.headers.range, filename: result.filename });
+            case 'object': return storage.sendObject(res, result.assetPath, { range: req.headers.range, filename: result.filename, conditional: result.conditional });
             case 'download':
                 return res.download(result.path, result.filename, (error) => {
                     if (error && !res.headersSent) {

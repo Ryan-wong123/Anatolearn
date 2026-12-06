@@ -89,14 +89,16 @@ async function removeAsset(assetPath) {
   } catch { /* best effort: a missing file must not block the database change */ }
 }
 // Streams an S3 object to the response, honouring Range so video seeking keeps working.
-async function sendObject(res, assetPath, { range, filename } = {}) {
+async function sendObject(res, assetPath, { range, filename, conditional } = {}) {
   const { GetObjectCommand } = require('@aws-sdk/client-s3');
   let object;
-  try { object = await s3().send(new GetObjectCommand({ Bucket: BUCKET, Key: objectKey(assetPath), ...(range ? { Range: range } : {}) })); }
+  try { object = await s3().send(new GetObjectCommand({ Bucket: BUCKET, Key: objectKey(assetPath), ...(range ? { Range: range } : {}),
+      ...(conditional?.ifNoneMatch ? { IfNoneMatch: conditional.ifNoneMatch } : {}) })); }
   catch (error) {
     const status = error.$metadata?.httpStatusCode;
     if (status === 404 || error.name === 'NoSuchKey') return res.status(404).json({ message: 'Asset not found' });
     if (status === 416) return res.status(416).end();
+    if (status === 304) return res.status(304).end();   // the browser's copy (If-None-Match) is current
     throw error;
   }
   res.status(object.ContentRange ? 206 : 200);
@@ -104,6 +106,8 @@ async function sendObject(res, assetPath, { range, filename } = {}) {
   res.setHeader('Content-Type', CONTENT_TYPES[path.extname(assetPath).toLowerCase()] || object.ContentType || 'application/octet-stream');
   if (object.ContentLength != null) res.setHeader('Content-Length', object.ContentLength);
   if (object.ContentRange) res.setHeader('Content-Range', object.ContentRange);
+  if (object.ETag) res.setHeader('ETag', object.ETag);
+  if (object.LastModified) res.setHeader('Last-Modified', new Date(object.LastModified).toUTCString());
   if (filename) res.setHeader('Content-Disposition', `attachment; filename="${filename.replace(/[^\w.-]/g, '_')}"`);
   object.Body.on('error', () => res.destroy());
   object.Body.pipe(res);

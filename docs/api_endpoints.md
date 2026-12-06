@@ -348,6 +348,8 @@ These routes require the `admin` role (`403 Administrator access required` for e
 
 Uploaded files are scanned with ClamAV when `CLAMAV_HOST` is set. Infected files return 400; with `CLAMAV_REQUIRED=true` uploads return 503 while the scanner is unavailable.
 
+Asset responses streamed by the API (`GET /models/...`, `/videos/...`, etc.) carry `Cache-Control: private, no-cache`, `ETag` and `Last-Modified`; send `If-None-Match` to get 304. Model rows may include `delivery_path`, `delivery_size` and `delivery_format` (a compressed viewing copy, or null); downloads always return the original.
+
 ### GET /api/assets/link?path=/models/...
 
 Requires login. Runs the same access checks as the asset route (role, programme, publish state). Returns `{ "url", "presigned", "expires_at" }` with `Cache-Control: no-store`. With `STORAGE_DRIVER=s3` and a path under models, videos or captions, `url` is a presigned S3 link for that one object (models and captions 120 s, video 900 s, maximum 3,600 s; `ASSET_URL_TTL_SECONDS`, `ASSET_VIDEO_URL_TTL_SECONDS`) and `presigned` is true. Otherwise (local storage, legacy glTF companion files, other folders) `url` is the API path itself, `presigned` is false and `expires_at` is null. 400 for an invalid path; 404 when the file is missing or the user may not read it. Downloads are not affected and stay API-streamed and recorded.

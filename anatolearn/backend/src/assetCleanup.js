@@ -11,6 +11,7 @@ async function stillReferenced(paths) {
   const { rows } = await pool.query(`
     SELECT file_path AS path FROM models WHERE file_path = ANY($1)
     UNION SELECT thumbnail_path FROM models WHERE thumbnail_path = ANY($1)
+    UNION SELECT delivery_path FROM models WHERE delivery_path = ANY($1)
     UNION SELECT video_path FROM videos WHERE video_path = ANY($1)
     UNION SELECT captions_path FROM videos WHERE captions_path = ANY($1)
     UNION SELECT thumbnail_path FROM videos WHERE thumbnail_path = ANY($1)
@@ -51,7 +52,7 @@ async function gltfDependencies() {
 // Stored files that no row refers to. Files younger than minAgeHours are skipped, because an upload in progress looks like an orphan.
 async function findOrphans({ minAgeHours = 24, now = Date.now() } = {}) {
   const referenced = new Set((await pool.query(`
-    SELECT file_path AS p FROM models UNION SELECT thumbnail_path FROM models
+    SELECT file_path AS p FROM models UNION SELECT thumbnail_path FROM models UNION SELECT delivery_path FROM models
     UNION SELECT video_path FROM videos UNION SELECT captions_path FROM videos UNION SELECT thumbnail_path FROM videos
     UNION SELECT file_path FROM resources WHERE resource_type <> 'link'`)).rows.map((row) => row.p).filter(Boolean));
   for (const dependency of await gltfDependencies()) referenced.add(dependency);

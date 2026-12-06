@@ -6,6 +6,7 @@ const storage = require('../../storage');
 const quota = require('../../quota');
 const { assertImageSize } = require('../../imageSize');
 const { removeFiles } = require('../../assetCleanup');
+const delivery = require('./models.delivery');
 const { visibleRows, paged } = require('../catalog/catalog.service');
 async function setDownloadPermission(input) {
     const outcomeMeta = { headers: {}, cookies: [] };
@@ -52,6 +53,8 @@ async function uploadModel(input) {
         await quota.assertWithin(input.user.id, input.file.size);
         const filePath = await storage.persist(input.file, 'models/anatomy');
         const result = await repository.insertModel([title, description || null, filePath, program_id || null, body_system || null, body_part || null, input.user.id, input.file.size]);
+        // Compressed viewing copy is built in the background; the upload does not wait for it and never fails because of it.
+        delivery.scheduleDeliveryCopy(result.rows[0]);
         return ({ ...outcomeMeta, status: 201, kind: 'json', body: result.rows[0] });
     }
     catch (err) {
@@ -66,7 +69,7 @@ async function deleteModel(input) {
         return ({ ...outcomeMeta, status: 404, kind: 'json', body: { message: "Model not found" } });
     }
     // The row is gone; now free the storage it used, so deleting content really releases space (and quota).
-    await removeFiles([result.rows[0].file_path, result.rows[0].thumbnail_path]);
+    await removeFiles([result.rows[0].file_path, result.rows[0].thumbnail_path, result.rows[0].delivery_path]);
     return ({ ...outcomeMeta, status: 200, kind: 'json', body: { message: "Model deleted" } });
 }
 async function setPublication(input) {

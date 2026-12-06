@@ -123,3 +123,24 @@ test('API streaming (downloads) still works against the real bucket, including R
   assert.match(res.headers['Content-Disposition'], /attachment/);
   assert.deepEqual(Buffer.concat(chunks), bytes.subarray(0, 10));
 });
+
+test('API streaming sends ETag and Last-Modified and answers a matching If-None-Match with 304', { skip }, async () => {
+  const { Writable } = require('node:stream');
+  const run = async (options) => {
+    const headers = {}; let code = 0; const chunks = [];
+    const sink = new Writable({ write(c, _e, cb) { chunks.push(Buffer.from(c)); cb(); } });
+    const finished = new Promise((resolve) => sink.on('finish', resolve));
+    Object.assign(sink, { status(c) { code = c; return sink; }, setHeader(k, v) { headers[k] = v; }, json() { return sink; }, end() { sink.destroy(); sink.emit('finish'); return sink; } });
+    await storage.sendObject(sink, '/models/m.glb', options);
+    await finished;
+    return { code, headers, body: Buffer.concat(chunks) };
+  };
+  const first = await run({});
+  assert.equal(first.code, 200);
+  assert.ok(first.headers.ETag && first.headers['Last-Modified']);
+  const again = await run({ conditional: { ifNoneMatch: first.headers.ETag } });
+  assert.equal(again.code, 304);
+  assert.equal(again.body.length, 0, 'no body re-sent');
+  const changed = await run({ conditional: { ifNoneMatch: '"something-else"' } });
+  assert.equal(changed.code, 200);
+});

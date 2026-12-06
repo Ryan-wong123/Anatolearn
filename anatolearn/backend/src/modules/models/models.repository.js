@@ -29,6 +29,13 @@ async function insertModel(parameters) {
        VALUES ($1, $2, $3, $4, $5, $6, false, $7, $8)
        RETURNING *`, parameters);
 }
+// Records the delivery copy only if the model still exists and still points at the file the copy was built from.
+async function setDeliveryCopy(parameters) {
+    return pool.query("UPDATE models SET delivery_path = $1, delivery_size = $2, delivery_format = $3 WHERE id = $4 AND file_path = $5 RETURNING *", parameters);
+}
+async function listForOptimization(parameters) {
+    return pool.query("SELECT id, file_path, file_size FROM models WHERE file_path ILIKE '%.glb' AND ($1::boolean OR delivery_path IS NULL) ORDER BY id", parameters);
+}
 async function deleteModel(parameters) {
     return pool.query("DELETE FROM models WHERE id = $1 RETURNING *", parameters);
 }
@@ -55,7 +62,7 @@ async function updateThumbnail(parameters) {
        WHERE id = $2
        RETURNING *`, parameters);
 }
-module.exports = { updateDownloadPermission, listModels, findModel, insertModel, deleteModel, updatePublication, updateNeutralView, updateModel, logDownload, updateThumbnail };
+module.exports = { setDeliveryCopy, listForOptimization, updateDownloadPermission, listModels, findModel, insertModel, deleteModel, updatePublication, updateNeutralView, updateModel, logDownload, updateThumbnail };
 
 const { cachedRead } = require('../../cache');
 module.exports.listModels = cachedRead('catalog', 'models.listModels', 300, listModels);

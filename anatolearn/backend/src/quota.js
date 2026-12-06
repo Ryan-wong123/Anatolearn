@@ -1,6 +1,6 @@
 // Storage limits for uploads: per teacher (everything they own) and for the whole site. 0 means unlimited.
 //   UPLOAD_QUOTA_MB_PER_USER  default 5120 (5 GB)    UPLOAD_QUOTA_MB_TOTAL  default 51200 (50 GB)
-// Usage is the sum of file_size over models, videos and resources. It drops when content is deleted. Content without an owner
+// Usage is the sum of file_size over models, videos and resources, plus the delivery copy of each model (delivery_size). It drops when content is deleted. Content without an owner
 // counts only towards the site total.
 const pool = require('./db');
 
@@ -10,9 +10,9 @@ const limits = (env = process.env) => ({ perUser: Math.round(number(env.UPLOAD_Q
 
 async function usage(userId) {
   const { rows: [row] } = await pool.query(`SELECT
-      (SELECT COALESCE(SUM(file_size), 0) FROM models WHERE owner_id = $1) + (SELECT COALESCE(SUM(file_size), 0) FROM videos WHERE owner_id = $1)
+      (SELECT COALESCE(SUM(file_size + delivery_size), 0) FROM models WHERE owner_id = $1) + (SELECT COALESCE(SUM(file_size), 0) FROM videos WHERE owner_id = $1)
         + (SELECT COALESCE(SUM(file_size), 0) FROM resources WHERE owner_id = $1) AS mine,
-      (SELECT COALESCE(SUM(file_size), 0) FROM models) + (SELECT COALESCE(SUM(file_size), 0) FROM videos) + (SELECT COALESCE(SUM(file_size), 0) FROM resources) AS total`, [userId]);
+      (SELECT COALESCE(SUM(file_size + delivery_size), 0) FROM models) + (SELECT COALESCE(SUM(file_size), 0) FROM videos) + (SELECT COALESCE(SUM(file_size), 0) FROM resources) AS total`, [userId]);
   return { mine: Number(row.mine), total: Number(row.total) };
 }
 
