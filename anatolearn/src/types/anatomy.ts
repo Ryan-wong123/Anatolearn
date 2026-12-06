@@ -167,6 +167,8 @@ export interface ModelRecord {
   title: string;
   description: string | null;
   file_path: string;
+  delivery_path?: string | null;
+  delivery_format?: string | null;
   thumbnail_path: string | null;
   neutral_view: NeutralView | null;
   is_downloadable?: boolean;

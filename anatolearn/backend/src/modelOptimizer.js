@@ -12,6 +12,15 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const FORMAT = 'glb-meshopt';
 const MIN_SAVING = 0.05;
 
+// The meshes a viewer would create, in scene traversal order: triangle count of every primitive (primitives become separate meshes).
+function layout(document) {
+  const out = [];
+  for (const scene of document.getRoot().listScenes()) scene.traverse((node) => {
+    for (const primitive of node.getMesh()?.listPrimitives() || [])
+      out.push((primitive.getIndices() || primitive.getAttribute('POSITION'))?.getCount() / 3);
+  });
+  return out;
+}
 async function optimizeGlb(bytes) {
   const { NodeIO, Logger } = require('@gltf-transform/core');
   const { EXTMeshoptCompression, KHRMeshQuantization, KHRTextureTransform } = require('@gltf-transform/extensions');
@@ -21,7 +30,13 @@ async function optimizeGlb(bytes) {
   const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.SILENT)).registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, KHRTextureTransform])
     .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
   const document = await io.readBinary(new Uint8Array(bytes));
-  await document.transform(dedup(), prune(), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  const before = layout(document);
+  // weld merges only identical vertices (tolerance 0): the library default merges vertices within 0.0001 units, which could
+  // blur fine detail on a model measured in metres.
+  await document.transform(dedup(), prune(), weld({ tolerance: 0, toleranceNormal: 0 }), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  // Saved annotations refer to meshes by their position in the scene, so the copy must have the same meshes in the same order
+  // with the same triangle counts. If anything differs, there is no copy and the original is viewed instead.
+  if (JSON.stringify(layout(document)) !== JSON.stringify(before)) throw new Error('optimisation changed the mesh layout');
   const out = Buffer.from(await io.writeBinary(document));
   return { bytes: out, originalSize: bytes.length, deliverySize: out.length, format: FORMAT };
 }

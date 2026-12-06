@@ -5,11 +5,12 @@ import { USDLoader } from 'three/addons/loaders/USDLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { useToast } from '../context/ToastContextState';
 import { useAppContext } from '../context/AppContextState';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGltfLoader } from '../components/viewer/gltfLoader';
 import { useParams } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { api } from '../api/api';
 import { resolveAssetLink } from '../api/assetLink';
+import { modelSources, loadFirstAvailable } from '../api/modelSource';
 import type {
   Annotation,
   DrawPoint,
@@ -283,6 +284,8 @@ export default function Viewer() {
   const canStartDrawing = useEffectEvent(() => !assetLoading && !editor.form && !isGeneratingRegion);
   const sceneModelId = selectedModel?.id;
   const modelPath = selectedModel?.file_path;
+  const deliveryPath = selectedModel?.delivery_path;
+  const deliveryFormat = selectedModel?.delivery_format;
   useEffect(() => {
     if (!sceneModelId || !modelPath || !containerRef.current) return;
     const container = containerRef.current;
@@ -319,16 +322,20 @@ export default function Viewer() {
     const objectLoader = modelPath.toLowerCase().endsWith('.usdz') ? new USDLoader() : new OBJLoader();
     const loader = /\.(obj|usdz)$/i.test(modelPath)
       ? { load: (url: string, onLoad: (result: {scene:THREE.Object3D}) => void, progress: undefined, onError: (error: unknown) => void) => objectLoader.load(url, (scene) => onLoad({scene}), progress, onError) }
-      : new GLTFLoader();
-    // With S3 storage the model comes from a short-lived presigned link; otherwise the API path streams it as before.
-    void resolveAssetLink(modelPath).then(({ url }) => {
-      if (disposed) return;
-      loader.load(url, (gltf) => {
-        if (disposed) { disposeModelResources(gltf.scene); return; }
-        thumbnailModelId = onModelLoaded(gltf.scene);
-      }, undefined, () => {
-        if (!disposed) { setAssetLoading(false); setAssetError('Could not load this model. Verify the format and any required companion files.'); }
+      : createGltfLoader();
+    // The compressed delivery copy is tried first when there is one, then the original. With S3 storage each comes from a
+    // short-lived presigned link; otherwise the API path streams it as before.
+    const loadOne = (path: string) => new Promise<{ scene: THREE.Object3D }>((resolve, reject) => {
+      void resolveAssetLink(path).then(({ url }) => {
+        if (disposed) { reject(new Error('Viewer closed')); return; }
+        loader.load(url, resolve, undefined, reject);
       });
+    });
+    void loadFirstAvailable(modelSources({ file_path: modelPath, delivery_path: deliveryPath, delivery_format: deliveryFormat }), loadOne).then((gltf) => {
+      if (disposed) { disposeModelResources(gltf.scene); return; }
+      thumbnailModelId = onModelLoaded(gltf.scene);
+    }, () => {
+      if (!disposed) { setAssetLoading(false); setAssetError('Could not load this model. Verify the format and any required companion files.'); }
     });
     const raycaster = new THREE.Raycaster();
     const raycast: Raycast = (event, objects, recursive = false) => {
@@ -455,7 +462,7 @@ export default function Viewer() {
       controlsRef.current = null;
       if (container.contains(renderer.domElement)) container.removeChild(renderer.domElement);
     };
-  }, [sceneModelId, modelPath]);
+  }, [sceneModelId, modelPath, deliveryPath, deliveryFormat]);
 
   function disposeModelResources(object: THREE.Object3D) {
     const geometries = new Set<THREE.BufferGeometry>();

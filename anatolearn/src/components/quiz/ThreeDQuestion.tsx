@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGltfLoader } from '../viewer/gltfLoader';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { USDLoader } from 'three/addons/loaders/USDLoader.js';
 import { api } from '../../api/api';
 import { useAppContext } from '../../context/AppContextState';
 import { resolveAssetLink } from '../../api/assetLink';
+import { modelSources, loadFirstAvailable } from '../../api/modelSource';
 import { fromDbAnnotation } from '../viewer/annotationMapping';
 import { createProjectedMaskMesh } from '../viewer/projectedMask';
 import { getModelFraming } from '../viewer/modelFraming';
@@ -474,12 +475,16 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
       setLoaded(true);
     };
     const loadError=(err:unknown)=>{if(!disposed)setError(err instanceof Error?err.message:'Model could not be loaded')};
-    void resolveAssetLink(model.file_path).then(({url})=>{
-      if(disposed)return;
-      if(path.endsWith('.obj'))new OBJLoader().load(url,onLoaded,undefined,loadError);
-      else if(path.endsWith('.usdz'))new USDLoader().load(url,onLoaded,undefined,loadError);
-      else new GLTFLoader().load(url,gltf=>onLoaded(gltf.scene),undefined,loadError);
+    const loadOne=(assetPath:string)=>new Promise<THREE.Object3D>((resolve,reject)=>{
+      void resolveAssetLink(assetPath).then(({url})=>{
+        if(disposed){reject(new Error('Question closed'));return;}
+        if(path.endsWith('.obj'))new OBJLoader().load(url,resolve,undefined,reject);
+        else if(path.endsWith('.usdz'))new USDLoader().load(url,resolve,undefined,reject);
+        else createGltfLoader().load(url,gltf=>resolve(gltf.scene),undefined,reject);
+      });
     });
+    // Compressed delivery copy first when the model has one, then the original.
+    void loadFirstAvailable(modelSources(model),loadOne).then(onLoaded,loadError);
     return()=>{
       disposed=true;sceneRef.current=null;markerUpdaterRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);

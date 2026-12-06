@@ -17,6 +17,7 @@
     "test:e2e": "playwright test -c playwright.e2e.config.mjs",
     "test:perf": "playwright test -c playwright.perf.config.mjs",
     "test:load": "node tests/performance/load/student-journey.mjs",
+    "test:e2e:delivery": "playwright test -c playwright.delivery.config.mjs --trace off",
     "test:e2e:s3": "playwright test -c playwright.s3.config.mjs"
   },
   "dependencies": {

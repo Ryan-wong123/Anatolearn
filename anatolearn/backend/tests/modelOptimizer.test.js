@@ -40,3 +40,15 @@ test('only GLB files within the size cap are optimised, and it can be switched o
   assert.equal(optimizer.canOptimize('/models/anatomy/a.glb', 0, {}), false);
   assert.equal(optimizer.deliveryPathFor('/models/anatomy/model-1.glb'), '/models/anatomy/model-1.delivery.glb');
 });
+
+test('a model made of several meshes keeps the same meshes in the same order (annotations refer to meshes by position)', async () => {
+  const original = await makeGlb(80, 3);
+  const result = await optimizer.optimizeInWorker(original);
+  assert.ok(result, 'a copy was made');
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const layout = (doc) => { const out = []; doc.getRoot().listScenes()[0].traverse((n) => { for (const p of n.getMesh()?.listPrimitives() || []) out.push([p.getIndices().getCount() / 3, ...n.getTranslation()]); }); return out; };
+  const before = layout(await io.readBinary(new Uint8Array(original))), after = layout(await io.readBinary(new Uint8Array(result.bytes)));
+  assert.equal(after.length, 3);
+  assert.deepEqual(after, before, 'triangle counts and node placement unchanged, in order');
+});
