@@ -68,8 +68,8 @@
 
 **Independent Test**: quickstart section 4 step 3; programme-matrix tests below.
 
-- [ ] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2)
-- [ ] T016 [P] [US3] Add an integration test that a download request for a model with `models.downloadable = false` (data-model.md `Model.downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16)
+- [ ] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2, SC-005)
+- [ ] T016 [P] [US3] Add an integration test that a download request for a model with `models.is_downloadable = false` (data-model.md `Model.is_downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16, SC-005)
 - [ ] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md`
 
 ---
@@ -117,9 +117,11 @@
 - [ ] T027 [US2] Remove the per-request ownership query from the hot path: cache the access decision briefly in Redis (`anatolearn/backend/src/cache.js`) keyed by user and asset, or issue short-lived signed private URLs; keep revocation latency documented (`anatolearn/backend/src/modules/assets/assets.repository.js`)
 - [ ] T028 [US2] Add a model optimisation step that produces a compressed delivery copy (mesh and texture compression) at upload or via `anatolearn/backend/scripts/`, keeps the original for downloads (FR-19, FR-47), and records both sizes (`anatolearn/backend/src/modules/models/models.service.js`, data-model.md `Model`; WP2)
 - [ ] T029 [US2] Make the viewer loaders accept the compressed delivery format (Draco/meshopt/KTX2 decoders) in `anatolearn/src/components/viewer/` and `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, with a fallback for uncompressed models; extend `anatolearn/tests/model-formats.test.mjs`
+- [ ] T043 [P] [US2] Measure 3D interaction smoothness (orbit, zoom, pan, label selection) on the 50 MB model: record frames per second and longest frame from a Playwright trace or `performance` marks in `anatolearn/tests/performance/viewer-interaction.spec.mjs`, on a machine with a GPU and on the software-rendered rig, and agree with the owner what "smooth" means (e.g. a frame-rate floor); report, do not enforce, until agreed (NFR-6)
+- [ ] T044 [P] [US3] Measure video playback responsiveness: time to first frame and rebuffer count for a 20 MB video on a first visit, with and without Range requests, in `anatolearn/tests/performance/video-playback.spec.mjs`; agree the acceptance numbers with the owner first (NFR-9, NFR-9a)
 - [ ] T030 [US2] Re-measure with T007 and record whether SC-006 is met; if not, report the remaining gap and the cause, do not relax the target silently
 - [ ] T031 [CC] (partial: a local single-process run is recorded in research R2; a staging run with the generator on a separate machine is still needed) Run the T008 load test at 1,000 users on a staging deployment and record error rate, p95 latency, database connections and pod count (SC-007, NFR-8)
-- [ ] T032 [CC] Size capacity from T031: HPA limits in `k8s/base/hpa.yaml`, `DB_POOL_MAX`, PgBouncer or `max_connections` in `k8s/` and `docs/Deployment.md`; serve large files from object storage with short-lived private URLs when `STORAGE_DRIVER=s3` (research R2)
+- [ ] T032 [CC] Size capacity from T031: HPA limits in `anatolearn/k8s/base/hpa.yaml`, `DB_POOL_MAX`, PgBouncer or `max_connections` in `k8s/` and `docs/Deployment.md`; serve large files from object storage with short-lived private URLs when `STORAGE_DRIVER=s3` (research R2)
 - [ ] T033 [CC] Re-run T031 after tuning and record whether SC-007 is met
 
 ---
@@ -128,7 +130,7 @@
 
 - [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
 - [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
-- [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, research R4)
+- [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4)
 - [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts) and with the S3 driver versus the "deferred" cloud requirements; ask the owner whether to amend the PRD (research R6)
 - [ ] T039 [CC] Run `ops/Backup.ps1 -VerifyRestore` (or the Kubernetes backup job and a restore into a scratch database) and confirm hashes and row counts match, then record it (SC-010, NFR-15, NFR-26 to NFR-28)
 - [ ] T040 [P] [US5] Verify question-bank reuse by body system and teacher material upload/organisation by programme end to end (FR-42a, FR-42b, FR-49a, FR-49c) and add a test for any gap found in `anatolearn/backend/tests/`
@@ -142,7 +144,7 @@
 
 - Phase 1 first. Phase 2 (T005-T008) blocks Phase 9; T005/T006 are owner questions and can be asked immediately.
 - Phases 3-8 (user stories) are independent of each other and of Phase 9; run in priority order P1 (US1, US2, US5), P2 (US3, US4), P3 (US6).
-- Phase 9 order: T025 -> T026/T027/T028 -> T029 -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
+- Phase 9 order: T025 -> T026/T027/T028 -> T029 -> T043/T044 (alongside T030 re-measurement) -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
 - Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T042).
 
 ## Parallel examples
@@ -161,4 +163,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 42 tasks (7 checked, 35 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 44 tasks (7 checked, 37 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.

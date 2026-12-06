@@ -972,3 +972,7 @@ Environment: Linux container, 4 CPUs, PostgreSQL 16 and Redis installed locally,
 - Test data was removed afterwards (`seed.mjs --cleanup`); the benchmark files are in `anatolearn/tests/performance/` with a README.
 
 Not run: Firefox and WebKit, the four-programme browser matrix, a staging load test, backend `test:integration` against S3 storage.
+
+## Spec analysis fixes — 6 December 2026
+
+Documentation only. After `/speckit-analyze`: the download flag is named `models.is_downloadable` (checked against the migrated database: boolean, default false) in `data-model.md` and task T016; T032 and `research.md` now cite `anatolearn/k8s/base/hpa.yaml`, which exists; SC-005 and SC-008 are named in the tasks that cover them; tasks T043 (3D interaction smoothness, NFR-6) and T044 (video playback, NFR-9) were added, bringing the list to 44 tasks (7 checked, 37 open). Checked by script: task IDs unique, no remaining `models.downloadable` references. `/speckit-converge` and the remaining analysis findings (undefined reference network, cloud-storage scope) are still open under T038 and T005.

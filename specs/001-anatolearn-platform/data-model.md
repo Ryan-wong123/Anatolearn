@@ -9,7 +9,7 @@ Maps the spec's key entities to the PostgreSQL tables created by `anatolearn/bac
 | User | `users`, `auth_sessions`, `passkeys`, `webauthn_challenges` | `users.program_id` → `programs`; sessions, passkeys, challenges → `users` (cascade) | Role enum `user_role` includes `student`, `teacher`, `admin` (migration 015). MFA and lockout columns added by 011/018/019/022 |
 | Programme | `programs` | referenced by users, models, videos, quizzes, resources, announcements (`ON DELETE SET NULL`, announcements cascade) | PT, OT, Radiography, Nursing seeded; new programmes are rows, not code (NFR-22) |
 | Body system / body part | columns on `models`, `videos`, `question_bank`/`quiz_questions` | — | Classification is attribute-based, not a separate table (*schema*); extending needs only new values (NFR-20) |
-| Model | `models` | owner `owner_id` → `users` (set null); `downloads.model_id` → `models` (cascade); annotations reference models | Holds file path/size, format, publication and downloadable flags, programme assignment, neutral view and thumbnail |
+| Model | `models` | owner `owner_id` → `users` (set null); `downloads.model_id` → `models` (cascade); annotations reference models | Holds file path/size, format, `is_published` and `is_downloadable` flags (both default false), programme assignment, neutral view and thumbnail |
 | Label (annotation) | `annotations` | `model_id` → `models`; `videos.annotation_id` → `annotations` (set null) | Position/region stored with the model (FR-37/38); one optional linked video through `videos.annotation_id` |
 | Video | `videos` | `annotation_id` → `annotations`; `owner_id` → `users`; captions via migration 010; progress via 016 | Optional English WebVTT caption path (FR-35a) |
 | Learning material / link | `resources` | `program_id` → `programs`; `owner_id` → `users` | File or URL; per-programme assignment (FR-49b/c) |
@@ -31,7 +31,7 @@ Maps the spec's key entities to the PostgreSQL tables created by `anatolearn/bac
 ## State transitions
 
 - **Content** (model, video, resource, quiz): draft → published → unpublished (reversible); students see only published and assigned/shared content; teachers preview drafts (FR-34, FR-44).
-- **Model downloadable flag**: off by default → on/off by the owning teacher (FR-46). Download endpoints re-check the flag on every request.
+- **Model `is_downloadable` flag** (`Model.is_downloadable`): false by default → on/off by the owning teacher (FR-46). Download endpoints re-check the flag on every request.
 - **Quiz session / attempt**: started → (resumed after refresh) → submitted or expired; expiry is closed by the hourly maintenance job and the ten-second grace rule (Architecture.md section 14).
 - **Auth session**: created at login → idle timeout (staff 120 min, students 480 min) or 24 h absolute lifetime → closed; closed sessions are deleted after 30 days.
 
