@@ -29,7 +29,7 @@
 
 **Purpose**: measurements and decisions that later tasks depend on.
 
-- [ ] T005 [CC] (partial 2026-12-06: owner answered first visit; the reference network is still not named) Ask the owner to define "normal network conditions" and whether SC-006 means first visit or repeat visit (research R1); record the answer in `spec.md` Assumptions and `research.md`
+- [x] T005 [CC] Owner defined the 1-second target on 2026-12-06: first visit, reference setup of a GPU PC at 500 Mbit/s or better with at most 20 ms round trip, applied to the delivery copy; recorded in spec.md SC-006, the PRD and research.md
 - [x] T006 [CC] Ask the owner for the SC-007 load profile (share of users loading models/videos at once; research R2); record it in `spec.md` and `research.md` — answered 2026-12-06: half of the 1,000 students load a model or video at once; recorded in spec.md and research.md
 - [x] T007 [P] [CC] Add a repeatable model load-time benchmark (Playwright script under `anatolearn/tests/performance/model-load.spec.mjs`) that reports time to first rendered frame for a 50 MB GLB, first and repeat visit; add a `test:perf` script to `anatolearn/package.json` — done 2026-12-06: `npm run test:perf` (`anatolearn/playwright.perf.config.mjs`, `anatolearn/tests/performance/`)
 - [x] T008 [P] [CC] Add a 1,000-user load-test script for the student journey (login, list models, open model, play video, take quiz) under `anatolearn/tests/performance/load/`, with a README on running it against the Kubernetes overlay — done 2026-12-06: `npm run test:load` plus `seed.mjs` in `anatolearn/tests/performance/load/`; first local run recorded in research.md
@@ -119,7 +119,7 @@
 - [ ] T029 [US2] Make the viewer loaders accept the compressed delivery format (Draco/meshopt/KTX2 decoders) in `anatolearn/src/components/viewer/` and `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, with a fallback for uncompressed models; extend `anatolearn/tests/model-formats.test.mjs`
 - [ ] T043 [P] [US2] Measure 3D interaction smoothness (orbit, zoom, pan, label selection) on the 50 MB model: record frames per second and longest frame from a Playwright trace or `performance` marks in `anatolearn/tests/performance/viewer-interaction.spec.mjs`, on a machine with a GPU and on the software-rendered rig, and agree with the owner what "smooth" means (e.g. a frame-rate floor); report, do not enforce, until agreed (NFR-6)
 - [ ] T044 [P] [US3] Measure video playback responsiveness: time to first frame and rebuffer count for a 20 MB video on a first visit, with and without Range requests, in `anatolearn/tests/performance/video-playback.spec.mjs`; agree the acceptance numbers with the owner first (NFR-9, NFR-9a)
-- [ ] T030 [US2] Re-measure with T007 and record whether SC-006 is met; if not, report the remaining gap and the cause, do not relax the target silently
+- [ ] T030 [US2] Re-measure with T007 at `PERF_NETWORK_MBPS=500 PERF_LATENCY_MS=20` on a GPU machine, for the delivery copy, and record whether SC-006 is met; if not, report the remaining gap and the cause, do not relax the target silently
 - [ ] T031 [CC] (partial: a local single-process run is recorded in research R2; a staging run with the generator on a separate machine is still needed) Run the T008 load test at 1,000 users on a staging deployment and record error rate, p95 latency, database connections and pod count (SC-007, NFR-8)
 - [ ] T032 [CC] Size capacity from T031: HPA limits in `anatolearn/k8s/base/hpa.yaml`, `DB_POOL_MAX`, PgBouncer or `max_connections` in `k8s/` and `docs/Deployment.md`; serve large files from object storage with short-lived private URLs when `STORAGE_DRIVER=s3` (research R2)
 - [ ] T033 [CC] Re-run T031 after tuning and record whether SC-007 is met
@@ -131,7 +131,7 @@
 - [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
 - [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
 - [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4)
-- [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts); S3 scope was decided 2026-12-06 (spec FR-CS-3/4, constitution v1.1.0), so still ask the owner whether to amend `docs/PRD.md` sections 7.5, 8.5 and 12 to match (research R6)
+- [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts); the PRD was amended for S3 and the performance targets on 2026-12-06 (research R6)
 - [ ] T039 [CC] Run `ops/Backup.ps1 -VerifyRestore` (or the Kubernetes backup job and a restore into a scratch database) and confirm hashes and row counts match, then record it (SC-010, NFR-15, NFR-26 to NFR-28)
 - [ ] T040 [P] [US5] Verify question-bank reuse by body system and teacher material upload/organisation by programme end to end (FR-42a, FR-42b, FR-49a, FR-49c) and add a test for any gap found in `anatolearn/backend/tests/`
 - [ ] T041 [P] [CC] Run a usability and visual pass at 375, 768 and 1440 px in light and dark themes: consistent navigation (NFR-2), feedback on interaction (NFR-3), desktop sizes (NFR-5), readable contrast on translucent viewer panels (NFR-29), plus the axe results; record in `docs/testing_log.md` (QG-2, QG-3, NFR-1)
@@ -165,4 +165,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 46 tasks (7 checked, 39 open); T038 is intentionally last although T039-T046 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 46 tasks (8 checked, 38 open); T038 is intentionally last although T039-T046 sit before it in the file. Each user story phase has at least one verification task.

@@ -194,8 +194,8 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **FR-49b**: The system shall allow teachers to organise learning materials by programme, such as PT, OT, Radiography, and Nursing.
 - **FR-49c**: The system shall support programme-specific content variation, allowing different programmes to have access to different sets of learning materials.
 - **FR-49d**: The system shall allow teachers to add, edit, and delete hyperlinks inside the Library page.
-- **FR-50**: The system shall support future integration with cloud-based object storage services for uploaded teaching content.
-- **FR-51**: The system shall abstract file storage access so uploaded teaching content can be migrated from local storage to the confirmed cloud platform without changing page-level application logic.
+- **FR-50**: The system shall store uploaded teaching content in Amazon S3 (the confirmed cloud platform) through the storage abstraction, keeping local storage available for development.
+- **FR-51**: The system shall abstract file storage access so uploaded teaching content can be stored in local storage or Amazon S3 without changing page-level application logic.
 
 ### Functional Requirements — Sketchfab Migration (PRD 7.4)
 
@@ -204,10 +204,10 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 
 ### Functional Requirements — Cloud and Storage (PRD 7.5)
 
-- **FR-CS-1**: The system shall support future integration with cloud-based object storage services for uploaded teaching content.
-- **FR-CS-2**: The system shall be designed so stored teaching content can later be migrated to the confirmed cloud platform (TBC).
+- **FR-CS-1**: The system shall support cloud-based object storage (Amazon S3) for uploaded teaching content.
+- **FR-CS-2**: The system shall be designed so stored teaching content can be migrated from local storage to Amazon S3 (confirmed 6 December 2026).
 
-**Owner decision, 2026-12-06:** cloud storage is **in scope** and the confirmed platform is **Amazon S3**. The PRD wording above ("future integration", "TBC") is kept verbatim for traceability but is superseded by FR-CS-3 and FR-CS-4 for this phase; the PRD itself has not been amended.
+**Owner decision, 2026-12-06:** cloud storage is **in scope** and the confirmed platform is **Amazon S3**. The PRD was amended the same day to match (see its "Confirmed performance and storage targets" section); FR-CS-3 and FR-CS-4 add the private-bucket and access-check rules.
 
 - **FR-CS-3**: Uploaded teaching content (models, videos, captions, materials, thumbnails) MUST be storable in a private Amazon S3 bucket selected by configuration, with local storage remaining available for development.
 - **FR-CS-4**: With S3 storage, every file request MUST still pass the authentication, role, programme, publication and download-permission checks; the bucket MUST NOT be publicly readable, and content MUST NOT be reachable except through the platform (NFR-13, NFR-16).
@@ -230,8 +230,8 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 ### Non-Functional Requirements — Performance (PRD 8.2)
 
 - **NFR-6**: The system shall provide smooth zooming, rotating, and interaction with 3D models under normal usage conditions.
-- **NFR-7**: The system shall load standard-sized 3D models within an acceptable response time under normal network conditions.
-- **NFR-8**: The system shall support concurrent access by multiple student users during teaching sessions.
+- **NFR-7**: The system shall load and show a standard-sized 3D model (source file up to 50 MB) within 1 second on a first visit, measured on a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge. The 1-second target applies to the delivery copy of the model; the original file stays available for download.
+- **NFR-8**: The system shall support concurrent access by about 1,000 student users during teaching sessions, of whom about half are loading a model or video at the same moment.
 - **NFR-9**: The system shall provide responsive playback for animated educational videos.
 - **NFR-9a**: Video playback shall expose any teacher-supplied caption track through native player controls.
 - **NFR-29**: Text and interactive controls shall maintain readable contrast in light and dark themes, including on translucent viewer panels.
@@ -257,8 +257,8 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **NFR-20**: The system shall allow additional models, labels, videos, quizzes, and body systems to be added without major redesign.
 - **NFR-21**: The system shall organise teaching content and metadata in a structured manner for future expansion.
 - **NFR-22**: The system shall allow additional programmes to be added without requiring major structural redesign.
-- **NFR-23**: The system shall separate storage logic from application logic to support future cloud migration.
-- **NFR-24**: The system shall support future integration with cloud-based object storage services (TBC: Stella or equivalent).
+- **NFR-23**: The system shall separate storage logic from application logic so storage can be local or Amazon S3.
+- **NFR-24**: The system shall support Amazon S3 object storage (confirmed 6 December 2026; replaces "TBC: Stella or equivalent").
 
 ### Non-Functional Requirements — Data Integrity and Reliability (PRD 8.6)
 
@@ -298,7 +298,7 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **SC-003**: A student can go from login to viewing a selected label's description and playing its linked video in under 2 minutes on first use without training (NFR-1).
 - **SC-004**: A teacher can upload a model, place a label, link a video and publish it in a single session without editing code (PRD 1).
 - **SC-005**: A student never sees unpublished content or another programme's content, and a non-downloadable model is never delivered (FR-20, FR-AC-2, NFR-16).
-- **SC-006**: On a student's first visit (nothing cached), a standard-sized model (up to 50 MB) is loaded and shown within 1 second under normal network conditions (NFR-7, NFR-10).
+- **SC-006**: On a student's first visit (nothing cached), a standard-sized model (source up to 50 MB) is loaded and shown within 1 second, measured on a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge; the target applies to the delivery copy and the original stays downloadable (NFR-7, NFR-10).
 - **SC-007**: The platform supports about 1,000 concurrent student users during teaching sessions, of whom about half are loading a model or video at the same moment, without noticeable degradation (NFR-8).
 - **SC-008**: Every documented core flow (User Stories 1-6) works in current Chrome, Edge, Firefox and Safari with no console errors (NFR-17, QG-5).
 - **SC-009**: Moving viewer pages in and out repeatedly leaves no growth in scenes, listeners or running animation loops (QG-4, NFR-6).
@@ -306,7 +306,7 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 
 ## Assumptions
 
-- Owner clarification, 2026-12-06: "standard size" means a model file up to 50 MB and the target load time is 1 second; the platform must account for about 1,000 concurrent students. Owner clarification, 2026-12-06 (second): the 1-second target applies to a first visit, and half of the 1,000 students are assumed to be loading a model or video at once. "Normal network conditions" is still not defined; the 1-second target for 50 MB implies roughly 400 Mbit/s of throughput, so the plan must decide whether it is measured from the server, a CDN edge or a cached copy.
+- Owner clarification, 2026-12-06: "standard size" means a model file up to 50 MB and the target load time is 1 second; the platform must account for about 1,000 concurrent students. Owner clarification, 2026-12-06 (second): the 1-second target applies to a first visit, and half of the 1,000 students are assumed to be loading a model or video at once. Owner decision, 2026-12-06 (third): "normal network conditions" means a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge; the 1-second target applies to the delivery copy (about 10 MB or less expected) while the 50 MB original stays downloadable. Earlier note, now resolved: the 1-second target for 50 MB implies roughly 400 Mbit/s of throughput, so the plan must decide whether it is measured from the server, a CDN edge or a cached copy.
 - Users are allied-health students (PT, OT, Radiography, Nursing), teachers and a small number of administrators, using a modern desktop browser; mobile is basic-responsive only.
 - Prototype fixtures in PRD section 10 are demo data; API-backed content does not have to match them.
 - Owner decision, 2026-12-06: file storage uses Amazon S3 (FR-50, FR-51, FR-CS-1 to FR-CS-4, NFR-23, NFR-24 are in scope for this phase and the "TBC" platform is confirmed). An S3 driver already exists; what remains is verification and the delivery-path performance work in `plan.md`.

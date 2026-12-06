@@ -43,7 +43,7 @@ Both roles require authentication. No content is accessible to unauthenticated u
 ### Backend Stack
 - Node.js + Express or Python + FastAPI (TBC)
 - PostgreSQL or SQLite (database)
-- Local file storage → future cloud migration (TBC: Stella or equivalent)
+- Local file storage for development; Amazon S3 (private bucket) for production
 - JWT-based authentication
 
 ### Target Build
@@ -198,8 +198,8 @@ Unauthenticated users are redirected to `/login` when accessing any auth-require
 | FR-49b | The system shall allow teachers to organise learning materials by programme, such as PT, OT, Radiography, and Nursing. | 
 | FR-49c | The system shall support programme-specific content variation, allowing different programmes to have access to different sets of learning materials. | 
 | FR-49d | The system shall allow teachers to add, edit, and delete hyperlinks inside the Library page. | 
-| FR-50 | The system shall support future integration with cloud-based object storage services for uploaded teaching content. | 
-| FR-51 | The system shall abstract file storage access so uploaded teaching content can be migrated from local storage to the confirmed cloud platform without changing page-level application logic. |
+| FR-50 | The system shall store uploaded teaching content in Amazon S3 (the confirmed cloud platform) through the storage abstraction, keeping local storage available for development. |
+| FR-51 | The system shall abstract file storage access so uploaded teaching content can be stored in local storage or Amazon S3 without changing page-level application logic. |
 
 ### 7.4 Sketchfab Migration Requirements
 
@@ -212,8 +212,8 @@ Unauthenticated users are redirected to `/login` when accessing any auth-require
 
 | ID | Requirement | 
 |---|---|
-| FR-CS-1 | The system shall support future integration with cloud-based object storage services for uploaded teaching content. | 
-| FR-CS-2 | The system shall be designed so stored teaching content can later be migrated to the confirmed cloud platform (TBC). | 
+| FR-CS-1 | The system shall support cloud-based object storage (Amazon S3) for uploaded teaching content. |
+| FR-CS-2 | The system shall be designed so stored teaching content can be migrated from local storage to Amazon S3 (confirmed 6 December 2026). |
 
 ---
 
@@ -234,8 +234,8 @@ Unauthenticated users are redirected to `/login` when accessing any auth-require
 | ID | Requirement | 
 |---|---|
 | NFR-6 | The system shall provide smooth zooming, rotating, and interaction with 3D models under normal usage conditions. | 
-| NFR-7 | The system shall load standard-sized 3D models within an acceptable response time under normal network conditions. | 
-| NFR-8 | The system shall support concurrent access by multiple student users during teaching sessions. | 
+| NFR-7 | The system shall load and show a standard-sized 3D model (source file up to 50 MB) within 1 second on a first visit, measured on a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge. The 1-second target applies to the delivery copy of the model; the original file stays available for download. |
+| NFR-8 | The system shall support concurrent access by about 1,000 student users during teaching sessions, of whom about half are loading a model or video at the same moment. |
 | NFR-9 | The system shall provide responsive playback for animated educational videos. | 
 | NFR-9a | Video playback shall expose any teacher-supplied caption track through native player controls. |
 | NFR-29 | Text and interactive controls shall maintain readable contrast in light and dark themes, including on translucent viewer panels. |
@@ -267,8 +267,8 @@ Unauthenticated users are redirected to `/login` when accessing any auth-require
 | NFR-20 | The system shall allow additional models, labels, videos, quizzes, and body systems to be added without major redesign. | 
 | NFR-21 | The system shall organise teaching content and metadata in a structured manner for future expansion. | 
 | NFR-22 | The system shall allow additional programmes to be added without requiring major structural redesign. | 
-| NFR-23 | The system shall separate storage logic from application logic to support future cloud migration. | 
-| NFR-24 | The system shall support future integration with cloud-based object storage services (TBC: Stella or equivalent). | TBC |
+| NFR-23 | The system shall separate storage logic from application logic so storage can be local or Amazon S3. |
+| NFR-24 | The system shall support Amazon S3 object storage (confirmed 6 December 2026; replaces "TBC: Stella or equivalent"). |
 
 ### 8.6 Data Integrity and Reliability
 
@@ -369,7 +369,6 @@ The MVP must satisfy the following, mapped directly to FR priority:
 
 The following are noted for future phases and are not required for the initial build:
 
-- Live cloud storage integration (FR-50, FR-51, FR-CS-1, FR-CS-2) — architecture must support it but implementation is deferred
 - Sketchfab direct API migration automation — manual import of files is acceptable initially
 - Mobile layout optimisation beyond basic responsiveness
 - Advanced quiz analytics and reporting dashboards
@@ -415,3 +414,8 @@ The user confirmed that teachers continue to self-register. An invitation or app
 ## Administrator role — 23 October 2026
 
 At the user's direction, account management (the Users page, account creation, role changes, unlocking, password resets and the audit log) is restricted to a new administrator role instead of teachers. Administrators have no learning content pages. Teachers still self-register with the invite code, and public registration cannot create administrators.
+
+## Confirmed performance and storage targets — 6 December 2026
+
+At the user's direction: file storage uses Amazon S3, so cloud storage is no longer out of scope and "TBC: Stella or equivalent" is replaced by S3 (FR-50, FR-51, FR-CS-1, FR-CS-2, NFR-23, NFR-24 amended). A standard-sized model is a source file up to 50 MB and must load and show within 1 second on a first visit, measured on a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge; the target applies to the delivery copy (a compressed version of about 10 MB or less is expected), and the original stays available for download (NFR-7). The platform must account for about 1,000 concurrent students, about half loading a model or video at once (NFR-8). Requirement IDs are unchanged. Measurements so far are in `testing_log.md`; the 1-second target is not yet met.
+
