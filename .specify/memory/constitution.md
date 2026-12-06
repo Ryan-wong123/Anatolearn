@@ -12,7 +12,7 @@ No learning content is reachable without authentication. Roles are student, teac
 Uploaded files are validated by supported format and size before storage; archives are guarded against decompression bombs and path traversal. All request input is validated at the boundary. Secrets never enter source control, logs, fixtures or reports. Security-relevant events are logged. The rules in `.agent/policies/security.md` apply.
 
 ### IV. Storage Behind an Abstraction
-File access goes through the storage layer so local storage can move to cloud object storage without page-level changes. Pages and components never build file-system or bucket paths.
+File access goes through the storage layer, which supports local storage (development) and a private Amazon S3 bucket (production, the confirmed platform), so storage changes need no page-level changes. Pages and components never build file-system or bucket paths. The bucket is never publicly readable; every file request passes the access checks of Principle II.
 
 ### V. Viewer Lifecycle Discipline
 Three.js scene, camera, renderer, controls and meshes live in refs, never in React state; `setState` is never called inside the animation loop. Everything is created in an effect and fully disposed on unmount, including listeners and animation frames. Three.js logic stays inside viewer components. Detailed rules live in `docs/coding_guidelines.md`.
@@ -28,10 +28,10 @@ The UI follows `docs/design.md`: consistent navigation and layout, readable cont
 
 ## Additional Constraints
 
-- **Stack**: React + TypeScript, Vite, Tailwind CSS, Three.js (with three-mesh-bvh), React Router; Node.js/Express backend with PostgreSQL, JWT/session authentication with MFA, optional Redis caching; Docker, Kubernetes and AWS deployment per `docs/Deployment.md`. Adding a dependency or changing the stack needs a documented reason, a licence and security check, and the owner's approval.
+- **Stack**: React + TypeScript, Vite, Tailwind CSS, Three.js (with three-mesh-bvh), React Router; Node.js/Express backend with PostgreSQL, JWT/session authentication with MFA, optional Redis caching; Docker, Kubernetes and AWS deployment with S3 object storage per `docs/Deployment.md`. Adding a dependency or changing the stack needs a documented reason, a licence and security check, and the owner's approval.
 - **Browsers**: current Chrome, Edge, Firefox and Safari; desktop is primary, mobile responsive is secondary.
 - **Model formats**: `.obj`, `.gltf`/`.glb`, `.usdz`, and `.uasset` where technically feasible.
-- **Out of scope for the current phase**: live cloud storage integration, automated Sketchfab migration, advanced mobile optimisation, advanced quiz analytics, real-time teacher collaboration, email password reset (PRD section 12).
+- **Out of scope for the current phase**: automated Sketchfab migration, advanced mobile optimisation, advanced quiz analytics, real-time teacher collaboration, email password reset (PRD section 12).
 - **Confirmed account policies**: teachers self-register; only administrators manage accounts; public registration cannot create administrators.
 
 ## Development Workflow
@@ -46,4 +46,4 @@ The UI follows `docs/design.md`: consistent navigation and layout, readable cont
 
 This constitution supersedes other practices. Amendments are made through `/speckit-constitution`, need the repository owner's approval, increment the version (MAJOR for removed or redefined principles, MINOR for added principles or sections, PATCH for clarifications) and list affected templates and documents. Every change is reviewed against these principles; deviations are justified in the plan's complexity section or recorded as technical debt with an owner-authorised follow-up. `AGENTS.md` governs agent behaviour; `docs/coding_guidelines.md` is the detailed engineering reference.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.1.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06

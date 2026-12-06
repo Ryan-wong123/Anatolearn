@@ -207,6 +207,11 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **FR-CS-1**: The system shall support future integration with cloud-based object storage services for uploaded teaching content.
 - **FR-CS-2**: The system shall be designed so stored teaching content can later be migrated to the confirmed cloud platform (TBC).
 
+**Owner decision, 2026-12-06:** cloud storage is **in scope** and the confirmed platform is **Amazon S3**. The PRD wording above ("future integration", "TBC") is kept verbatim for traceability but is superseded by FR-CS-3 and FR-CS-4 for this phase; the PRD itself has not been amended.
+
+- **FR-CS-3**: Uploaded teaching content (models, videos, captions, materials, thumbnails) MUST be storable in a private Amazon S3 bucket selected by configuration, with local storage remaining available for development.
+- **FR-CS-4**: With S3 storage, every file request MUST still pass the authentication, role, programme, publication and download-permission checks; the bucket MUST NOT be publicly readable, and content MUST NOT be reachable except through the platform (NFR-13, NFR-16).
+
 ### Functional Requirements — Accounts and Administration (added from confirmed policies, 22-23 October 2026)
 
 - **FR-AC-1**: Teachers MUST be able to self-register without an invitation or approval gate beyond the teacher invite code.
@@ -304,7 +309,7 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - Owner clarification, 2026-12-06: "standard size" means a model file up to 50 MB and the target load time is 1 second; the platform must account for about 1,000 concurrent students. Owner clarification, 2026-12-06 (second): the 1-second target applies to a first visit, and half of the 1,000 students are assumed to be loading a model or video at once. "Normal network conditions" is still not defined; the 1-second target for 50 MB implies roughly 400 Mbit/s of throughput, so the plan must decide whether it is measured from the server, a CDN edge or a cached copy.
 - Users are allied-health students (PT, OT, Radiography, Nursing), teachers and a small number of administrators, using a modern desktop browser; mobile is basic-responsive only.
 - Prototype fixtures in PRD section 10 are demo data; API-backed content does not have to match them.
-- Cloud storage migration is architecture-ready but out of scope for this phase (FR-50, FR-51, FR-CS-1, FR-CS-2, NFR-24 stay deferred); the confirmed cloud platform is still TBC.
+- Owner decision, 2026-12-06: file storage uses Amazon S3 (FR-50, FR-51, FR-CS-1 to FR-CS-4, NFR-23, NFR-24 are in scope for this phase and the "TBC" platform is confirmed). An S3 driver already exists; what remains is verification and the delivery-path performance work in `plan.md`.
 - Out of scope this phase: automated Sketchfab migration, advanced quiz analytics, real-time teacher collaboration, email password reset.
 - `.uasset` support is "where technically feasible"; limits are recorded in `docs/3d_model_tools.md`.
 - Technology choices (React, Node, PostgreSQL, Three.js, authentication method) are set in the constitution and plan, not here.

@@ -131,11 +131,13 @@
 - [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
 - [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
 - [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4)
-- [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts) and with the S3 driver versus the "deferred" cloud requirements; ask the owner whether to amend the PRD (research R6)
+- [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts); S3 scope was decided 2026-12-06 (spec FR-CS-3/4, constitution v1.1.0), so still ask the owner whether to amend `docs/PRD.md` sections 7.5, 8.5 and 12 to match (research R6)
 - [ ] T039 [CC] Run `ops/Backup.ps1 -VerifyRestore` (or the Kubernetes backup job and a restore into a scratch database) and confirm hashes and row counts match, then record it (SC-010, NFR-15, NFR-26 to NFR-28)
 - [ ] T040 [P] [US5] Verify question-bank reuse by body system and teacher material upload/organisation by programme end to end (FR-42a, FR-42b, FR-49a, FR-49c) and add a test for any gap found in `anatolearn/backend/tests/`
 - [ ] T041 [P] [CC] Run a usability and visual pass at 375, 768 and 1440 px in light and dark themes: consistent navigation (NFR-2), feedback on interaction (NFR-3), desktop sizes (NFR-5), readable contrast on translucent viewer panels (NFR-29), plus the axe results; record in `docs/testing_log.md` (QG-2, QG-3, NFR-1)
 - [ ] T042 [P] [US5] Verify importing externally created models and files exported from Sketchfab are accepted or rejected with a clear message (FR-32, FR-SM-1, NFR-19) and add the supported-source notes to `docs/3d_model_tools.md`
+- [ ] T045 [CC] Verify the S3 driver against a real bucket (or an S3-compatible service such as MinIO with `S3_ENDPOINT`): upload with validation and ClamAV scan, stream with Range, download, delete, orphan cleanup, and backup/restore; confirm the bucket is private and unreachable without the platform (FR-CS-3, FR-CS-4, FR-51, NFR-13, NFR-23); extend `anatolearn/backend/tests/s3Storage.test.js` and record in `docs/testing_log.md`
+- [ ] T046 [CC] Decide the S3 delivery path for large files with the owner: API streaming (today) versus presigned S3 or CloudFront-signed URLs so model and video bytes bypass the API pods (SC-006, SC-007, NFR-13); record the decision in `plan.md` and `docs/Deployment.md` before T027 and T032 change delivery
 - [ ] T038 [CC] Run `/speckit-analyze` and `/speckit-converge`, resolve findings, and update `docs/Architecture.md`, `docs/testing_log.md` and this file
 
 ---
@@ -145,7 +147,7 @@
 - Phase 1 first. Phase 2 (T005-T008) blocks Phase 9; T005/T006 are owner questions and can be asked immediately.
 - Phases 3-8 (user stories) are independent of each other and of Phase 9; run in priority order P1 (US1, US2, US5), P2 (US3, US4), P3 (US6).
 - Phase 9 order: T025 -> T026/T027/T028 -> T029 -> T043/T044 (alongside T030 re-measurement) -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
-- Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T042).
+- Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T046).
 
 ## Parallel examples
 
@@ -163,4 +165,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 44 tasks (7 checked, 37 open); T038 is intentionally last although T039-T042 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 46 tasks (7 checked, 39 open); T038 is intentionally last although T039-T046 sit before it in the file. Each user story phase has at least one verification task.
