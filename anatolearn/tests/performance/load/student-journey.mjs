@@ -1,5 +1,7 @@
 // Load test for SC-007 / NFR-8: N concurrent students run the same journey against a running AnatoLearn backend.
-//   sign in -> list models, videos, quizzes -> (a share of the users) download the model or the video -> own attempts
+//   sign in -> list models, videos, quizzes -> (a share of the users) load the model or the video -> own attempts
+// Loading a file asks the API for a link first (GET /api/assets/link). With STORAGE_DRIVER=s3 the answer is a presigned S3 URL and the
+// bytes are fetched from S3 without cookies; with local storage it is the API path, fetched with the session cookie as before.
 // No dependencies beyond Node 22 (global fetch). Reports latency percentiles, error rate and bytes per step as JSON.
 //
 // Usage:  BASE_URL=http://localhost:5057 node tests/performance/load/student-journey.mjs
@@ -63,14 +65,21 @@ async function student(n) {
   if (Math.random() < HEAVY) {
     if (Math.random() < SPLIT) {
       const model = models?.find((m) => m.title === 'loadtest model') || models?.[0];
-      if (model) { await timed('model detail', `${BASE}/api/models/${model.id}`, { headers }); await timed('model file', `${BASE}${model.file_path}`, { headers }, { stream: true }); }
+      if (model) { await timed('model detail', `${BASE}/api/models/${model.id}`, { headers }); await loadAsset('model file', model.file_path, headers); }
     } else {
       const video = videos?.find((v) => v.title === 'loadtest video') || videos?.[0];
-      if (video) await timed('video file', `${BASE}${video.video_path}`, { headers }, { stream: true });
+      if (video) await loadAsset('video file', video.video_path, headers);
     }
   }
   await sleep(THINK);
   await timed('my attempts', `${BASE}/api/students/me/attempts`, { headers });
+}
+
+// Asks the API where to fetch the file from, then fetches it there (cookies only for API paths, never for presigned S3 URLs).
+async function loadAsset(step, assetPath, headers) {
+  const reply = await timedJson('asset link', `${BASE}/api/assets/link?path=${encodeURIComponent(assetPath)}`, headers);
+  if (reply?.presigned) await timed(step, reply.url, {}, { stream: true });
+  else await timed(step, `${BASE}${reply?.url ?? assetPath}`, { headers }, { stream: true });
 }
 
 async function timedJson(step, url, headers) {

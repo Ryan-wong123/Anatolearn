@@ -15,7 +15,7 @@ backup container --> nightly pg_dump --> S3 backups/        CloudWatch: logs, al
 
 - Teacher and administrator accounts sign in with a password **and** a code from an authenticator app (two-factor authentication, enforced by `MFA_REQUIRED`; see step 11).
 - Only Caddy is exposed to the internet. Postgres, ClamAV, the API and nginx are internal to the Docker network.
-- The S3 bucket is private. The API checks login, role, programme and publish state. Today it then streams the file to the user and no bucket CORS or presigned URLs are needed. **Decided 6 December 2026 (not yet built):** the API will instead return a short-lived presigned link for one object and the browser will fetch models, videos and captions directly from S3, which needs a bucket CORS rule and a Content-Security-Policy entry; downloads stay API-streamed. See `specs/001-anatolearn-platform/plan.md`, "Decision: S3 delivery path". Until that ships, this guide's streaming description is accurate.
+- The S3 bucket is private. The API checks login, role, programme and publish state. With `STORAGE_DRIVER=s3` it then returns a short-lived presigned link for one object and the browser will fetch models, videos and captions directly from S3, which needs a bucket CORS rule and a Content-Security-Policy entry; downloads stay API-streamed. See `specs/001-anatolearn-platform/plan.md`, "Decision: S3 delivery path". Downloads stay API-streamed. The local driver and legacy glTF companion files keep API streaming.
 - AWS credentials come from the EC2 **instance role**. Never put access keys in files.
 - See `docs/Security.md` for the full list of security controls.
 
@@ -71,7 +71,13 @@ aws s3api put-bucket-encryption --bucket $BUCKET \
 aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
 ```
 
-No bucket CORS configuration is needed. Optional: set `S3_PREFIX` (e.g. `prod`) to share one bucket between environments. Lifecycle rules for backups are added in step 13.
+Add a CORS rule so browsers can fetch models, videos and captions straight from the bucket through presigned links (`GET /api/assets/link`). Replace the origin with your site origin:
+
+```bash
+aws s3api put-bucket-cors --bucket $BUCKET --cors-configuration '{"CORSRules":[{"AllowedOrigins":["https://anatolearn.example.com"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["Range"],"ExposeHeaders":["Content-Range","Accept-Ranges","Content-Length","Content-Type"],"MaxAgeSeconds":3000}]}'
+```
+
+The bucket stays private (block public access remains on); the link carries the permission. The web tier's Content-Security-Policy must also allow the bucket origin: set it in `anatolearn/ops/nginx-asset-origin.conf` (Docker/EC2) or `anatolearn/k8s/overlays/production/nginx-asset-origin.conf` (Kubernetes), e.g. `https://BUCKET.s3.REGION.amazonaws.com`. Not verified against a real bucket yet (task T045). Optional: set `S3_PREFIX` (e.g. `prod`) to share one bucket between environments. Lifecycle rules for backups are added in step 13.
 
 ## 3. IAM role for the instance
 
@@ -195,6 +201,7 @@ chmod 600 .env.production
 | `ALLOWED_EMAIL_DOMAINS` | Optional but strongly recommended. Comma-separated email domains allowed to register, e.g. `school.edu,students.school.edu`. Stops strangers creating accounts |
 | `SITE_DOMAIN` / `FRONTEND_ORIGINS` | `anatolearn.example.com` (no `https://`) and `https://anatolearn.example.com` (no trailing slash; comma-separate several) |
 | `AWS_REGION`, `S3_BUCKET`, `S3_PREFIX` | Storage location (prefix optional) |
+| `ASSET_URL_TTL_SECONDS`, `ASSET_VIDEO_URL_TTL_SECONDS` | Optional. Lifetime of presigned links for models and captions (default 120) and for video (default 900). Values are limited to 10-3600 seconds; invalid values stop the API starting. A link copied within its lifetime works until it expires |
 | `CLAMAV_REQUIRED` | `true` (default) rejects uploads while the scanner is down; `false` lets them through with a log warning |
 | `UPLOAD_QUOTA_MB_PER_USER` / `UPLOAD_QUOTA_MB_TOTAL` | Storage limits in megabytes for uploaded models, videos and resources: per teacher (default 5120, 5 GB) and for the whole site (default 51200, 50 GB). `0` means unlimited. Size the site limit to your S3 budget and the teacher limit to how much one person needs. A teacher over their limit gets a clear message and can free space by deleting content. Teachers see their usage on their Profile page |
 | `UPLOAD_DOCX_MAX_UNCOMPRESSED_MB` / `UPLOAD_USDZ_MAX_UNCOMPRESSED_MB` | Optional. The most a `.docx` (default 300) or `.usdz` (default 1024) archive may expand to when opened. Larger files are rejected as possible zip bombs |

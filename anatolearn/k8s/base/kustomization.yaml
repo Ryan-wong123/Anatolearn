@@ -37,6 +37,7 @@ configMapGenerator:
   - name: anatolearn-nginx
     files:
       - upstream.conf=nginx-upstream.conf
+      - asset-origin.conf=nginx-asset-origin.conf
 generatorOptions:
   disableNameSuffixHash: false
 images:

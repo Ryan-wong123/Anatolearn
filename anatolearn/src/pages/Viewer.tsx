@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { useParams } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { api } from '../api/api';
+import { resolveAssetLink } from '../api/assetLink';
 import type {
   Annotation,
   DrawPoint,
@@ -319,11 +320,15 @@ export default function Viewer() {
     const loader = /\.(obj|usdz)$/i.test(modelPath)
       ? { load: (url: string, onLoad: (result: {scene:THREE.Object3D}) => void, progress: undefined, onError: (error: unknown) => void) => objectLoader.load(url, (scene) => onLoad({scene}), progress, onError) }
       : new GLTFLoader();
-    loader.load(modelPath, (gltf) => {
-      if (disposed) { disposeModelResources(gltf.scene); return; }
-      thumbnailModelId = onModelLoaded(gltf.scene);
-    }, undefined, () => {
-      if (!disposed) { setAssetLoading(false); setAssetError('Could not load this model. Verify the format and any required companion files.'); }
+    // With S3 storage the model comes from a short-lived presigned link; otherwise the API path streams it as before.
+    void resolveAssetLink(modelPath).then(({ url }) => {
+      if (disposed) return;
+      loader.load(url, (gltf) => {
+        if (disposed) { disposeModelResources(gltf.scene); return; }
+        thumbnailModelId = onModelLoaded(gltf.scene);
+      }, undefined, () => {
+        if (!disposed) { setAssetLoading(false); setAssetError('Could not load this model. Verify the format and any required companion files.'); }
+      });
     });
     const raycaster = new THREE.Raycaster();
     const raycast: Raycast = (event, objects, recursive = false) => {

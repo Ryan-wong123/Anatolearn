@@ -22,6 +22,7 @@ function checkConfig(env = process.env) {
   else if (production && (PLACEHOLDER_SECRET.test(secret) || new Set(secret).size < 10))
     errors.push('JWT_SECRET looks like a placeholder or has too little variety; generate one with: openssl rand -base64 48');
   if (!env.DATABASE_URL) errors.push('DATABASE_URL must be set');
+  errors.push(...require('./assetLinks').checkLinkConfig(env));
   if (env.MFA_ENCRYPTION_KEY && env.MFA_ENCRYPTION_KEY.length < 32) errors.push('MFA_ENCRYPTION_KEY must be at least 32 characters (openssl rand -hex 32)');
 
   if (!production) return { errors, warnings };

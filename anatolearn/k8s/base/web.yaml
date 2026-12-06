@@ -43,6 +43,8 @@ spec:
             - { name: tmp, mountPath: /tmp }
             # Overrides the image's upstream.conf (Docker DNS resolver and backend name); everything else is ops/nginx.conf.
             - { name: nginx-conf, mountPath: /etc/nginx/upstream.conf, subPath: upstream.conf, readOnly: true }
+            # Origin of the S3 bucket for presigned links (Content-Security-Policy); the production overlay sets it.
+            - { name: nginx-conf, mountPath: /etc/nginx/asset-origin.conf, subPath: asset-origin.conf, readOnly: true }
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             periodSeconds: 10

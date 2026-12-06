@@ -6,6 +6,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { USDLoader } from 'three/addons/loaders/USDLoader.js';
 import { api } from '../../api/api';
 import { useAppContext } from '../../context/AppContextState';
+import { resolveAssetLink } from '../../api/assetLink';
 import { fromDbAnnotation } from '../viewer/annotationMapping';
 import { createProjectedMaskMesh } from '../viewer/projectedMask';
 import { getModelFraming } from '../viewer/modelFraming';
@@ -473,9 +474,12 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
       setLoaded(true);
     };
     const loadError=(err:unknown)=>{if(!disposed)setError(err instanceof Error?err.message:'Model could not be loaded')};
-    if(path.endsWith('.obj'))new OBJLoader().load(model.file_path,onLoaded,undefined,loadError);
-    else if(path.endsWith('.usdz'))new USDLoader().load(model.file_path,onLoaded,undefined,loadError);
-    else new GLTFLoader().load(model.file_path,gltf=>onLoaded(gltf.scene),undefined,loadError);
+    void resolveAssetLink(model.file_path).then(({url})=>{
+      if(disposed)return;
+      if(path.endsWith('.obj'))new OBJLoader().load(url,onLoaded,undefined,loadError);
+      else if(path.endsWith('.usdz'))new USDLoader().load(url,onLoaded,undefined,loadError);
+      else new GLTFLoader().load(url,gltf=>onLoaded(gltf.scene),undefined,loadError);
+    });
     return()=>{
       disposed=true;sceneRef.current=null;markerUpdaterRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);

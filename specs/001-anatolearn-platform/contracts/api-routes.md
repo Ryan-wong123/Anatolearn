@@ -203,3 +203,9 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 | PATCH | `/api/videos/:id/publish` | authenticate, requireTeacher, manage('videos') |
 | PUT | `/api/videos/:id` | authenticate, requireTeacher, manage('videos') |
 
+
+## Asset links (added with T047)
+
+| Route | Auth | Result |
+| --- | --- | --- |
+| `GET /api/assets/link?path=` | login; same checks as the asset route | `{ url, presigned, expires_at }`; presigned single-object S3 link for models, videos and captions with the S3 driver, otherwise the API path; 400 invalid path, 404 not readable |

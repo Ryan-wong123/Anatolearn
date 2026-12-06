@@ -113,6 +113,9 @@ services:
     <<: [*hardened, *logging]
     tmpfs:
       - /tmp
+    # Bucket origin for presigned S3 links (Content-Security-Policy); empty unless STORAGE_DRIVER=s3 delivers files directly.
+    volumes:
+      - ./ops/nginx-asset-origin.conf:/etc/nginx/asset-origin.conf:ro
     mem_limit: 256m
     depends_on:
       - backend

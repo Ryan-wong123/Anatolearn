@@ -5,6 +5,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
+configMapGenerator:
+  - name: anatolearn-nginx
+    behavior: merge
+    files:
+      - asset-origin.conf=nginx-asset-origin.conf   # CHANGE the bucket address inside this file
 images:
   - name: anatolearn-backend
     newName: 123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/anatolearn-backend   # CHANGE

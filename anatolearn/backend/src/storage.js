@@ -108,6 +108,19 @@ async function sendObject(res, assetPath, { range, filename } = {}) {
   object.Body.on('error', () => res.destroy());
   object.Body.pipe(res);
 }
+// A short-lived presigned GET link for one object, so the browser can fetch the bytes straight from S3 once the API has
+// run the access checks. Signing is local (no network call). Only valid with STORAGE_DRIVER=s3.
+async function presignGet(assetPath, { ttlSeconds, filename } = {}) {
+  if (!REMOTE) throw new Error('Presigned links need STORAGE_DRIVER=s3');
+  const { GetObjectCommand } = require('@aws-sdk/client-s3');
+  const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+  const ext = path.extname(assetPath).toLowerCase();
+  const command = new GetObjectCommand({ Bucket: BUCKET, Key: objectKey(assetPath),
+    ResponseContentType: CONTENT_TYPES[ext] || 'application/octet-stream', ResponseCacheControl: 'private, no-store',
+    ...(filename ? { ResponseContentDisposition: `attachment; filename="${filename.replace(/[^\w.-]/g, '_')}"` } : {}) });
+  const url = await getSignedUrl(s3(), command, { expiresIn: ttlSeconds });
+  return { url, expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString() };
+}
 function resolveAsset(assetPath) {
   const absolute = path.resolve(ROOT,'.'+assetPath);
   if (!absolute.startsWith(ROOT+path.sep)) throw Object.assign(new Error('Invalid asset path'),{status:400});
@@ -186,4 +199,4 @@ async function validateCaptions(file) {
   if (text.includes('\u0000') || !/^WEBVTT(?:[ \t]|\r?\n|$)/.test(text))
     throw Object.assign(new Error('Caption file must be a UTF-8 WebVTT (.vtt) file starting with WEBVTT'),{status:400});
 }
-module.exports={listAssets,statAsset,ROOT,UPLOAD_ROOT,REMOTE,persist,writeAsset,removeAsset,sendObject,resolveAsset,readAsset,validateModel,referencesAsset,validateResource,validateVideo,validateCaptions};
+module.exports={listAssets,statAsset,ROOT,UPLOAD_ROOT,REMOTE,persist,writeAsset,removeAsset,sendObject,presignGet,resolveAsset,readAsset,validateModel,referencesAsset,validateResource,validateVideo,validateCaptions};

@@ -155,6 +155,8 @@ async function downloadFile(endpoint: string) {
 }
 
 export const api = {
+    // Where to fetch a teaching file from: a short-lived presigned link with S3 storage, otherwise the API path itself.
+    getAssetLink: (path: string): Promise<{ url: string; presigned: boolean; expires_at: string | null }> => request(`/assets/link?path=${encodeURIComponent(path)}`),
     // Paged list helpers (page is 1-based). Filters match the unpaged endpoints.
     getModelsPage: (opts: { page: number; pageSize: number; publishedOnly?: boolean; system?: string; part?: string; q?: string }) =>
         requestPaged<ModelRecord>(`/models${query({ published: opts.publishedOnly ? 'true' : undefined, system: opts.system, part: opts.part, q: opts.q, page: opts.page, page_size: opts.pageSize })}`),

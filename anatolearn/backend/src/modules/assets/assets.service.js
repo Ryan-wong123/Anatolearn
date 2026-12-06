@@ -2,19 +2,23 @@ const repository = require('./assets.repository');
 const path = require('path');
 const { canRead } = require('../../access');
 const storage = require('../../storage');
+const { linkTtlSeconds, canPresign } = require('../../assetLinks');
+
+// Shared access decision for streaming and for link issuing. `direct` is true when the path itself is a stored file of a
+// readable model, video or resource; legacy glTF companion files are readable only through their model and are not direct.
+async function authorize(user, assetPath) {
+    const candidates = await repository.findAssetOwners([assetPath]);
+    if (candidates.rows.some((row) => canRead(user, row))) return { allowed: true, direct: true };
+    if (assetPath.startsWith('/models/')) {
+        for (const model of (await repository.listGltfModels()).rows)
+            if (canRead(user, model) && await storage.referencesAsset(model, assetPath)) return { allowed: true, direct: false };
+    }
+    return { allowed: false, direct: false };
+}
 async function getTeachingAsset(input) {
     const outcomeMeta = { headers: {}, cookies: [] };
     const assetPath = decodeURIComponent(input.path);
-    const candidates = await repository.findAssetOwners([assetPath]);
-    let allowed = candidates.rows.some((row) => canRead(input.user, row));
-    if (!allowed && assetPath.startsWith('/models/')) {
-        const models = (await repository.listGltfModels()).rows;
-        for (const model of models)
-            if (canRead(input.user, model) && await storage.referencesAsset(model, assetPath)) {
-                allowed = true;
-                break;
-            }
-    }
+    const { allowed } = await authorize(input.user, assetPath);
     if (!allowed)
         return ({ ...outcomeMeta, status: 404, kind: 'json', body: { message: 'Asset not found' } });
     if (storage.REMOTE) {
@@ -34,4 +38,21 @@ async function getTeachingAsset(input) {
         outcomeMeta.headers['Content-Disposition'] = 'attachment';
     return ({ ...outcomeMeta, status: 200, kind: 'file', path: absolute });
 }
-module.exports = { getTeachingAsset };
+// Where should the browser fetch this asset from? With S3 storage and a model, video or caption it is a short-lived
+// presigned link for exactly this object, issued only after the same checks as streaming. Everything else (local storage,
+// thumbnails, materials, legacy glTF companions) returns the API path, which streams as before.
+async function getAssetLink(input) {
+    const outcomeMeta = { headers: { 'Cache-Control': 'no-store' }, cookies: [] };
+    const requested = typeof input.query?.path === 'string' ? input.query.path : '';
+    if (!requested.startsWith('/') || requested.includes('..') || requested.includes('\\') || requested.length > 500)
+        return ({ ...outcomeMeta, status: 400, kind: 'json', body: { message: 'A valid asset path is required' } });
+    const { allowed, direct } = await authorize(input.user, requested);
+    if (!allowed)
+        return ({ ...outcomeMeta, status: 404, kind: 'json', body: { message: 'Asset not found' } });
+    if (!storage.REMOTE || !direct || !canPresign(requested))
+        return ({ ...outcomeMeta, status: 200, kind: 'json', body: { url: requested, presigned: false, expires_at: null } });
+    const ttlSeconds = linkTtlSeconds(requested);
+    const link = await storage.presignGet(requested, { ttlSeconds });
+    return ({ ...outcomeMeta, status: 200, kind: 'json', body: { url: link.url, presigned: true, expires_at: link.expiresAt } });
+}
+module.exports = { getTeachingAsset, getAssetLink };

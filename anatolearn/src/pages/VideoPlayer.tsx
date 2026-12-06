@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { api } from '../api/api';
 import Breadcrumbs from '../components/Breadcrumbs';
+import { useAssetLink } from '../hooks/useAssetLink';
 
 interface Video {
   id: number;
@@ -30,6 +31,13 @@ export default function VideoPlayer() {
   const {data:video,loading,error:loadError,reload} = useResource<Video|null>(fetchVideo,null,videoId);
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const videoLink = useAssetLink(video?.video_path);
+  const captionsLink = useAssetLink(video?.captions_path);
+  const linkRefreshes = useRef(0);
+  const pendingResume = useRef(0);
+  // Captions fetched cross-origin (S3) need CORS mode on the video element; same-origin files do not.
+  const crossOrigin = captionsLink.url?.startsWith('http') ? 'anonymous' as const : undefined;
+  const mediaReady = Boolean(videoLink.url) && (!video?.captions_path || captionsLink.url !== null);
   const lastSaved = useRef(0);
   const savePosition = useCallback((target?: HTMLVideoElement | null) => {
     const element = target ?? videoRef.current;
@@ -65,28 +73,42 @@ export default function VideoPlayer() {
       {mediaError && video && <div role="alert" className="mb-3 text-red-600 dark:text-red-400">{mediaError}<button className="ml-3 underline" onClick={()=>{setMediaError('');setMediaRevision(value=>value+1);}}>Retry playback</button></div>}
       {video && (
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-        <video
-          key={`${video.id}-${mediaRevision}`}
+        {mediaReady && <video
+          key={`${video.id}-${mediaRevision}-${videoLink.url}`}
+          crossOrigin={crossOrigin}
           ref={videoRef}
           onLoadedMetadata={(event) => {
-            const resume = video.resume_position ?? 0;
+            // After a link refresh, continue from where playback stopped; otherwise from the saved position.
+            const resume = pendingResume.current > 0 ? pendingResume.current : (video.resume_position ?? 0);
+            const refreshed = pendingResume.current > 0;
+            pendingResume.current = 0;
             const { duration } = event.currentTarget;
             if (resume > 0 && (!Number.isFinite(duration) || resume < duration - 2)) event.currentTarget.currentTime = resume;
             lastSaved.current = Math.floor(resume);
+            if (refreshed) void event.currentTarget.play().catch(() => undefined);
           }}
           onPause={() => savePosition()}
           onEnded={() => savePosition()}
           aria-label={video.title}
           onCanPlay={()=>setMediaError('')}
-          onError={() => setMediaError('This video could not be played. Check that the media format is valid.')}
+          onError={(event) => {
+            // A presigned link may have expired mid-playback: get a new one (a few times) and resume instead of failing.
+            if (videoLink.presigned && linkRefreshes.current < 3) {
+              linkRefreshes.current += 1;
+              pendingResume.current = event.currentTarget.currentTime;
+              void videoLink.refresh();
+              return;
+            }
+            setMediaError('This video could not be played. Check that the media format is valid.');
+          }}
           controls
           className="w-full bg-black"
           poster={video.thumbnail_path ? `${video.thumbnail_path}` : undefined}
         >
-          <source src={`${video.video_path}`} type={video.video_path.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4'} />
-          {video.captions_path && <track kind="captions" src={video.captions_path} srcLang="en" label="English captions" default />}
+          <source src={videoLink.url ?? undefined} type={video.video_path.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4'} />
+          {captionsLink.url && <track kind="captions" src={captionsLink.url} srcLang="en" label="English captions" default />}
           Your browser does not support the video tag.
-        </video>
+        </video>}
 
         <div className="p-6">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 font-display">
