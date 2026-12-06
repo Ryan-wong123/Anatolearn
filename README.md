@@ -167,7 +167,7 @@ The backend starts in `backend/src/server.js`; `backend/src/app.js` composes Exp
 
 ## Documentation ownership (21 October 2026)
 
-Root `Agents.md` now defines one main coding agent and its workflow. Product/role, visual and QA acceptance obligations are in [`PRD.md`](PRD.md) section 13; detailed engineering rules, core type contracts and the initial-build sequence are in [`coding_guidelines.md`](coding_guidelines.md) section 17. [`Architecture.md`](Architecture.md) remains a description of the current implementation. This reorganisation does not change product scope or resolve existing differences between requirements and code.
+Root `AGENTS.md` (from the Spec-template repository) defines agent behaviour and the Spec Kit workflow; project principles are in `.specify/memory/constitution.md` and the platform specification in `specs/001-anatolearn-platform/spec.md`. Product/role, visual and QA acceptance obligations are in [`PRD.md`](PRD.md) section 13; detailed engineering rules, core type contracts and the initial-build sequence are in [`coding_guidelines.md`](coding_guidelines.md) section 17. [`Architecture.md`](Architecture.md) remains a description of the current implementation. This reorganisation does not change product scope or resolve existing differences between requirements and code.
 
 
 ## Access, assessments and materials update — 22 October 2026

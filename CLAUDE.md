@@ -9,4 +9,4 @@
 
 ## Project guidance
 
-Read `Agents.md` and the documents it lists (`docs/PRD.md`, `docs/Architecture.md`, `docs/coding_guidelines.md`, ...) before changing code. Update the affected documentation with every change, as `Agents.md` describes.
+Read `AGENTS.md`, `.specify/memory/constitution.md` and the documents they list (`docs/PRD.md`, `docs/Architecture.md`, `docs/coding_guidelines.md`, ...) before changing code. Update the affected documentation with every change, as the constitution's Development Workflow describes.
