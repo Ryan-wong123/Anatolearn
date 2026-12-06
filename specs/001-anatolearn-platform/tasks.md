@@ -113,8 +113,10 @@
 **Purpose**: meet the owner's targets. Pass criteria are the T007 and T008 measurements on the reference network and load profile from T005/T006.
 
 - [x] T025 [US2] Measure the current 50 MB first-visit and repeat-visit load time with T007 and record the baseline in `docs/testing_log.md` (SC-006) — done 2026-12-06: first visit 1,404 ms unthrottled, 6,359 ms at 100 Mbit/s (research R1)
-- [ ] T026 [US2] Replace `Cache-Control: private, no-store` on authorised model, video and caption responses with private caching plus validators (ETag/Last-Modified, conditional and Range requests) in `anatolearn/backend/src/modules/assets/assets.service.js` and `anatolearn/backend/src/http/controller.js`, without allowing shared-cache storage (NFR-13); add regression tests that responses are never `public`
-- [ ] T027 [US2] Remove the per-request ownership query from the hot path: cache the access decision briefly in Redis (`anatolearn/backend/src/cache.js`) keyed by user and asset, or issue short-lived signed private URLs; keep revocation latency documented (`anatolearn/backend/src/modules/assets/assets.repository.js`)
+- [ ] T047 [US2] Build presigned delivery for `STORAGE_DRIVER=s3` per the plan decision: add `@aws-sdk/s3-request-presigner` to `anatolearn/backend/package.json` (licence and `npm audit` check), a link-issuing route in `anatolearn/backend/src/modules/assets/` behind `authenticate` and the existing `canRead` checks returning `{ url, expiresAt }` for one object, configurable lifetimes (models and captions 120 s, video 900 s, hard maximum 3,600 s), viewer, quiz and video loaders in `anatolearn/src/` that request a link first (video refreshes an expired link and resumes), fall back to the current URL for the local driver and legacy glTF companions, bucket CORS and CSP changes documented in `docs/Deployment.md` and `anatolearn/k8s/`, `docs/api_endpoints.md` updated, route added to `contracts/api-routes.md` (FR-CS-3, FR-CS-4, NFR-13, SC-006, SC-007)
+- [ ] T048 [P] [US2] Add tests for presigned delivery in `anatolearn/backend/tests/`: no link for signed-out users, unpublished content, other programmes' content or a non-downloadable download; link is for one object and expires; lifetimes are clamped to the maximum; downloads remain API-streamed and recorded; bucket is not publicly readable (S3-compatible service such as MinIO, see T045); local driver unchanged
+- [ ] T026 [US2] (applies to API-streamed responses only: local driver, downloads, legacy companions; presigned links are not reused across visits) Replace `Cache-Control: private, no-store` on authorised model, video and caption responses with private caching plus validators (ETag/Last-Modified, conditional and Range requests) in `anatolearn/backend/src/modules/assets/assets.service.js` and `anatolearn/backend/src/http/controller.js`, without allowing shared-cache storage (NFR-13); add regression tests that responses are never `public`
+- [ ] T027 [US2] (after T047: applies to the link-issuing route, one ownership lookup per load) Remove the per-request ownership query from the hot path: cache the access decision briefly in Redis (`anatolearn/backend/src/cache.js`) keyed by user and asset, or issue short-lived signed private URLs; keep revocation latency documented (`anatolearn/backend/src/modules/assets/assets.repository.js`)
 - [ ] T028 [US2] Add a model optimisation step that produces a compressed delivery copy (mesh and texture compression) at upload or via `anatolearn/backend/scripts/`, keeps the original for downloads (FR-19, FR-47), and records both sizes (`anatolearn/backend/src/modules/models/models.service.js`, data-model.md `Model`; WP2)
 - [ ] T029 [US2] Make the viewer loaders accept the compressed delivery format (Draco/meshopt/KTX2 decoders) in `anatolearn/src/components/viewer/` and `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, with a fallback for uncompressed models; extend `anatolearn/tests/model-formats.test.mjs`
 - [ ] T043 [P] [US2] Measure 3D interaction smoothness (orbit, zoom, pan, label selection) on the 50 MB model: record frames per second and longest frame from a Playwright trace or `performance` marks in `anatolearn/tests/performance/viewer-interaction.spec.mjs`, on a machine with a GPU and on the software-rendered rig, and agree with the owner what "smooth" means (e.g. a frame-rate floor); report, do not enforce, until agreed (NFR-6)
@@ -137,7 +139,7 @@
 - [ ] T041 [P] [CC] Run a usability and visual pass at 375, 768 and 1440 px in light and dark themes: consistent navigation (NFR-2), feedback on interaction (NFR-3), desktop sizes (NFR-5), readable contrast on translucent viewer panels (NFR-29), plus the axe results; record in `docs/testing_log.md` (QG-2, QG-3, NFR-1)
 - [ ] T042 [P] [US5] Verify importing externally created models and files exported from Sketchfab are accepted or rejected with a clear message (FR-32, FR-SM-1, NFR-19) and add the supported-source notes to `docs/3d_model_tools.md`
 - [ ] T045 [CC] Verify the S3 driver against a real bucket (or an S3-compatible service such as MinIO with `S3_ENDPOINT`): upload with validation and ClamAV scan, stream with Range, download, delete, orphan cleanup, and backup/restore; confirm the bucket is private and unreachable without the platform (FR-CS-3, FR-CS-4, FR-51, NFR-13, NFR-23); extend `anatolearn/backend/tests/s3Storage.test.js` and record in `docs/testing_log.md`
-- [ ] T046 [CC] Decide the S3 delivery path for large files with the owner: API streaming (today) versus presigned S3 or CloudFront-signed URLs so model and video bytes bypass the API pods (SC-006, SC-007, NFR-13); record the decision in `plan.md` and `docs/Deployment.md` before T027 and T032 change delivery
+- [x] T046 [CC] S3 delivery path decided with the owner on 2026-12-06: presigned S3 URLs (CloudFront deferred, API streaming rejected); recorded in `plan.md` ("Decision: S3 delivery path"), the constitution (v1.1.1), the spec (FR-CS-4, assumptions) and `docs/Deployment.md`
 - [ ] T038 [CC] Run `/speckit-analyze` and `/speckit-converge`, resolve findings, and update `docs/Architecture.md`, `docs/testing_log.md` and this file
 
 ---
@@ -146,8 +148,8 @@
 
 - Phase 1 first. Phase 2 (T005-T008) blocks Phase 9; T005/T006 are owner questions and can be asked immediately.
 - Phases 3-8 (user stories) are independent of each other and of Phase 9; run in priority order P1 (US1, US2, US5), P2 (US3, US4), P3 (US6).
-- Phase 9 order: T025 -> T026/T027/T028 -> T029 -> T043/T044 (alongside T030 re-measurement) -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
-- Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T046).
+- Phase 9 order: T025 -> T047/T048 -> T026/T027/T028 -> T029 -> T043/T044 (alongside T030 re-measurement) -> T030; T031 -> T032 -> T033. Phase 9 loops need T007/T008 and the T005/T006 answers.
+- Phase 10 tasks are independent; T038 last (it re-checks all artifacts, including T039-T048).
 
 ## Parallel examples
 
@@ -165,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 46 tasks (8 checked, 38 open); T038 is intentionally last although T039-T046 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (9 checked, 39 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.

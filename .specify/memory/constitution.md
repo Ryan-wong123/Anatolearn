@@ -12,7 +12,7 @@ No learning content is reachable without authentication. Roles are student, teac
 Uploaded files are validated by supported format and size before storage; archives are guarded against decompression bombs and path traversal. All request input is validated at the boundary. Secrets never enter source control, logs, fixtures or reports. Security-relevant events are logged. The rules in `.agent/policies/security.md` apply.
 
 ### IV. Storage Behind an Abstraction
-File access goes through the storage layer, which supports local storage (development) and a private Amazon S3 bucket (production, the confirmed platform), so storage changes need no page-level changes. Pages and components never build file-system or bucket paths. The bucket is never publicly readable; every file request passes the access checks of Principle II.
+File access goes through the storage layer, which supports local storage (development) and a private Amazon S3 bucket (production, the confirmed platform), so storage changes need no page-level changes. Pages and components never build file-system or bucket paths. The bucket is never publicly readable; every file delivery is authorised by the access checks of Principle II before any bytes are released, either by the API streaming the file or by the API issuing a presigned link for exactly one object that expires within the configured lifetime (default 120 seconds, longer only for video, never above 3,600 seconds).
 
 ### V. Viewer Lifecycle Discipline
 Three.js scene, camera, renderer, controls and meshes live in refs, never in React state; `setState` is never called inside the animation loop. Everything is created in an effect and fully disposed on unmount, including listeners and animation frames. Three.js logic stays inside viewer components. Detailed rules live in `docs/coding_guidelines.md`.
@@ -46,4 +46,4 @@ The UI follows `docs/design.md`: consistent navigation and layout, readable cont
 
 This constitution supersedes other practices. Amendments are made through `/speckit-constitution`, need the repository owner's approval, increment the version (MAJOR for removed or redefined principles, MINOR for added principles or sections, PATCH for clarifications) and list affected templates and documents. Every change is reviewed against these principles; deviations are justified in the plan's complexity section or recorded as technical debt with an owner-authorised follow-up. `AGENTS.md` governs agent behaviour; `docs/coding_guidelines.md` is the detailed engineering reference.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.1.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06

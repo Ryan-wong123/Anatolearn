@@ -21,7 +21,7 @@ AnatoLearn is a role-gated web platform for anatomy teaching: a React single-pag
 
 **Primary Dependencies**: React 19, react-router-dom 7, Vite, Tailwind 4, Three.js 0.187 + three-mesh-bvh, lucide-react, @simplewebauthn/browser; Express 4, pg, multer 2, helmet, jsonwebtoken, redis, @aws-sdk/client-s3 (versions: `anatolearn/package.json`, `anatolearn/backend/package.json`)
 
-**Storage**: PostgreSQL 16 (25 migrations in `backend/sql`); files via `backend/src/storage.js` adapter (`STORAGE_DRIVER=local|s3`) with Amazon S3 as the confirmed production store (owner decision 2026-12-06; private bucket, API streams after access checks, Range supported, no presigned URLs today); Redis as a disposable read cache
+**Storage**: PostgreSQL 16 (25 migrations in `backend/sql`); files via `backend/src/storage.js` adapter (`STORAGE_DRIVER=local|s3`) with Amazon S3 as the confirmed production store (owner decision 2026-12-06; private bucket; today the API streams after access checks with Range supported and no presigned URLs; decision of the same day: move to presigned URLs, see "Decision: S3 delivery path"); Redis as a disposable read cache
 
 **Testing**: Node test runner (`test:viewer` 26, `test:models` 2, backend unit 54, backend integration needing PostgreSQL), Playwright browser and e2e suites (with axe accessibility checks)
 
@@ -101,6 +101,20 @@ Work packages map to the constitution and spec; `/speckit-tasks` turns them into
 - **WP4 Verification gaps** (constitution VII, QG-1..QG-5): run integration, browser, e2e and axe suites; add Chrome/Edge/Firefox/Safari and four-programme coverage; viewer teardown evidence (SC-009); record in `docs/testing_log.md`.
 - **WP5 Code quality** (constitution VI): enable TypeScript `strict` incrementally; finish storage-adapter leakage (principle IV).
 - **WP6 Spec/code reconciliation**: `.uasset` is rejected at upload with an instruction to export to GLB first (FR-31, FR-47, NFR-18 say "where technically feasible"; record this as the accepted limit or plan support; see `docs/3d_model_tools.md`), embedded labels on download (FR-48), Architecture.md version and count drift, the S3 driver is built and S3 is now confirmed in scope (FR-50/51, FR-CS-1 to 4); remaining work is verifying it against a real bucket and the delivery path (WP1, WP3).
+
+## Decision: S3 delivery path (T046) — 2026-12-06
+
+**Owner decision: presigned S3 URLs.** Option rejected: keep API streaming (pods carry every byte, so SC-007 would need many more pods, bigger nodes and PgBouncer). Option deferred: CloudFront signed URLs (best for distant users; most setup; cached objects can outlive an unpublish). Revisit CloudFront if first-visit latency for remote students is the remaining gap after T030.
+
+**Design (to be built in T047, tested in T048):**
+- With `STORAGE_DRIVER=s3`, the API runs the existing authentication, role, programme, publication and download-permission checks **once per load** and returns a short-lived presigned `GET` link for exactly one object (new route in `modules/assets`, behind `authenticate`). The browser then fetches the bytes straight from S3, with Range support. The bucket stays private.
+- **Lifetimes** (configurable, bounds enforced): models and captions 120 s; video 900 s because the player issues later Range requests, and the player asks the API for a fresh link and resumes at the current position if one expires. Links are never longer than the configured maximum of 3,600 s.
+- **Downloads** (FR-19, FR-20, FR-46) stay API-streamed for now: they are rare, the permission is re-checked on every request and the `downloads` row is written per request. Revisit only if load tests show otherwise.
+- Local driver (development) and legacy multi-file glTF companions keep API streaming; the viewer falls back to the current URL when no link is offered.
+- **Bucket changes**: a CORS rule for the app origins (GET and HEAD, `Range` header, exposing `Content-Range`, `Accept-Ranges`, `Content-Length`); no public access; no new IAM permission (the instance or pod role that already has `s3:GetObject` signs the link). The app's Content-Security-Policy must allow the bucket host for `connect-src`, `media-src` and `img-src`.
+- **New dependency**: `@aws-sdk/s3-request-presigner` (official AWS package, Apache-2.0, same SDK major as the existing client). The owner's choice of presigned URLs is the approval; the constitution's dependency check (licence, audit) still runs in T047.
+- **Accepted trade-offs** (constitution Principle IV, spec FR-CS-4, NFR-13): a link copied or forwarded works until it expires, and unpublishing or signing a user out does not cancel links already issued; the exposure is limited to one object for the link lifetime. Presigned URLs differ per request, so the browser does not reuse a cached copy across visits: repeat-visit caching (T026) applies only to API-streamed responses. SC-006 targets the first visit, so this does not affect it.
+- **Effect on load tasks**: T027 now applies to the link-issuing route (one ownership lookup per load, optionally cached briefly), T032 sizes API pods for requests instead of bytes, and the load test (T008) must follow the link step to measure S3 directly.
 
 ## Complexity Tracking
 

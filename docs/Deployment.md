@@ -15,7 +15,7 @@ backup container --> nightly pg_dump --> S3 backups/        CloudWatch: logs, al
 
 - Teacher and administrator accounts sign in with a password **and** a code from an authenticator app (two-factor authentication, enforced by `MFA_REQUIRED`; see step 11).
 - Only Caddy is exposed to the internet. Postgres, ClamAV, the API and nginx are internal to the Docker network.
-- The S3 bucket is private. The API checks login, role, programme and publish state, then streams the file to the user. No CORS or presigned URLs are needed.
+- The S3 bucket is private. The API checks login, role, programme and publish state. Today it then streams the file to the user and no bucket CORS or presigned URLs are needed. **Decided 6 December 2026 (not yet built):** the API will instead return a short-lived presigned link for one object and the browser will fetch models, videos and captions directly from S3, which needs a bucket CORS rule and a Content-Security-Policy entry; downloads stay API-streamed. See `specs/001-anatolearn-platform/plan.md`, "Decision: S3 delivery path". Until that ships, this guide's streaming description is accurate.
 - AWS credentials come from the EC2 **instance role**. Never put access keys in files.
 - See `docs/Security.md` for the full list of security controls.
 
