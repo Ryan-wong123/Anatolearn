@@ -165,7 +165,7 @@ async function validateModel(file) {
       throw Object.assign(new Error('Invalid GLB 2.0 file'),{status:400});
   } else if(extension === '.gltf') {
     let document;
-    try { document=JSON.parse(bytes.toString('utf8')); } catch { throw Object.assign(new Error('Invalid glTF JSON'),{status:400}); }
+    try { document=JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,'')); } catch { throw Object.assign(new Error('Invalid glTF JSON'),{status:400}); }
     if (document.asset?.version!=='2.0') throw Object.assign(new Error('Only glTF 2.0 is supported'),{status:400});
     if ([...(document.buffers||[]),...(document.images||[])].some((item)=>item.uri&&!item.uri.startsWith('data:')))
       throw Object.assign(new Error('Upload self-contained glTF with embedded buffers/textures, or convert the complete model to GLB before uploading'),{status:400});
@@ -173,7 +173,7 @@ async function validateModel(file) {
     if (bytes.length<30 || bytes.readUInt32LE(0)!==0x04034b50) throw Object.assign(new Error('USDZ must be a valid ZIP container'),{status:400});
     // The USDZ format requires every entry to be stored uncompressed, so a compressed entry is invalid, and nothing needs inflating.
     await inspectZip(file.path,{ maxUncompressedBytes: usdzLimit(), maxEntries: 5000, methods: [STORED] });
-  } else if(extension === '.obj' && (!/^v\s+[-\d.]/m.test(bytes.toString('utf8')) || !/^f\s+\d/m.test(bytes.toString('utf8')))) {
+  } else if(extension === '.obj' && (!/^v\s+[-+]?[\d.]/m.test(bytes.toString('utf8')) || !/^f\s+-?\d/m.test(bytes.toString('utf8')))) {   // a face may use relative (negative) indices
     throw Object.assign(new Error('OBJ must contain vertices and faces'),{status:400});
   }
 }

@@ -1237,3 +1237,17 @@ Findings and fixes (both found by the pass, both fixed; the new checks fail on t
 Mutation checks (source restored): a forced 900 px wide main area fails the overflow check; light grey paragraph text fails axe colour contrast; focus outlines and rings removed from every control fail the focus check; panel backgrounds at 30 percent opacity fail the translucent-panel check (1.3:1 to 1.9:1); the clipped selector and the button position fail on the pre-fix source. The same-navigation check is not mutated: the navigation is one shared component, so it can only differ if a page stops using it.
 
 Not covered: real devices and Safari; browsers other than Chromium for the visual checks (the viewer and core flows run in all three engines elsewhere); landscape phone sizes; text zoom and browser zoom; the Users (administrator) page and the quiz-taking screen at the three sizes; screen-reader behaviour beyond axe; whether the layout is pleasant to use, which only people can say. The 1,000-student load, GPU smoothness and video measurements are other tasks (T030 to T033, T043, T044).
+
+## Importing models from other tools and Sketchfab (T042) — 7 December 2026
+
+New `backend/tests/importSources.integration.test.js` (5 tests, in `test:integration`) and `tests/e2e/import-sources.spec.mjs` (4 tests; the Chromium e2e suite is now 39). Fixtures are built, not downloaded: `makeSketchfabGlb.js` makes a GLB with the shape Sketchfab writes (generator string, rotated root with a 0.01 scale, meshes under scaled nodes, a textured material with `KHR_texture_transform` and emissive strength, an embedded PNG).
+
+Accepted and checked: the Sketchfab-style GLB (stored byte for byte, delivery copy recorded, smaller, fetchable, keeps nodes, rotation and texture); an upper-case `.GLB`; OBJ with CRLF lines, texture coordinates, normals, a material reference and relative indices; a self-contained glTF with and without a byte order mark; USDZ. In the browser a student opens the Sketchfab-style GLB (original and compressed copy), the BOM glTF and the OBJ, with no alert, no console or page error and more than 0.5% of the canvas drawn in colours different from the background.
+
+Refused with a clear message and nothing stored: a Sketchfab zip, a glTF with external files, `.fbx .blend .dae .stl .ply .3ds .step`, `.uasset`, glTF 1.0, glTF JSON saved as `.glb`, a zip saved as `.glb`, a truncated GLB.
+
+Gaps found and fixed (the new tests fail on the code before): OBJ faces with relative indices were refused; a glTF with a byte order mark was refused as invalid JSON; a zip was told "Only GLB, glTF, OBJ and USDZ" with no hint about what to do.
+
+Mutation checks (source restored): OBJ face pattern back to positive indices only (2 tests fail); byte order mark not stripped (2 fail); every refusal using the generic message (2 fail). Backend lint clean; `npm test` 75 of 75; `npm run test:integration` 161 passed.
+
+Not covered: files downloaded from Sketchfab itself (no network use, shapes only); OBJ with its `.mtl` and textures (not supported by design, noted in the docs); Draco- or KTX2-compressed GLB from other tools (the viewer has the decoders, but no fixture); large exports near the size limit.

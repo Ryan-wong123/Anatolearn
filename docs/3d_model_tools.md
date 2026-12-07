@@ -18,6 +18,24 @@ Export externally created/Sketchfab-sourced content to a supported file, retaini
 
 New glTF files with external URIs are rejected with an instruction to embed dependencies or convert to GLB. The application does not provide an automated conversion service or direct Sketchfab API migration. Model-loader failures are shown in the viewer. Reset works through saved neutral view or automatic model framing.
 
+## Supported sources and what happens to a file from another tool (T042) — 7 December 2026
+
+A file is accepted when its extension is `.glb`, `.gltf`, `.obj` or `.usdz` and its content passes the structure check for that format. Anything else is refused with a message that says what to do. Nothing is stored when a file is refused.
+
+| Source | Result | What to do |
+|---|---|---|
+| Sketchfab "glTF Binary (.glb)" download, or any single GLB | Accepted. The rotated, scaled root, several meshes, textures, `KHR_texture_transform` and `KHR_materials_emissive_strength` all load. A compressed delivery copy is built (smaller, same look); the original stays for downloads. | Choose the GLB download on Sketchfab. |
+| Sketchfab "Original format" or "glTF" download (a `.zip`) | Refused: "A zipped bundle cannot be uploaded…", with advice to choose the download that gives a single .glb (or the OBJ), or to unzip it and upload the .glb or .obj inside. Archives (`.zip`, `.rar`, `.7z`, `.tar`, `.gz`) are never opened. | Download the GLB version, or unzip and upload the GLB inside. |
+| glTF with `.bin` or image files beside it | Refused: dependencies must be embedded. | Export with "Embedded" or convert to GLB. |
+| glTF with everything embedded as data URIs (also with a byte order mark, as Windows tools write it) | Accepted. Only version 2.0 is accepted; glTF 1.0 is refused. | |
+| OBJ | Accepted: CRLF line endings, texture coordinates, normals, a material reference and relative (negative) face indices all pass. The `.mtl` file and textures are not uploaded, so the model shows without its materials. | Use GLB when the look matters. |
+| USDZ | Accepted when it is a valid archive containing a USD scene. | |
+| `.fbx`, `.blend`, `.dae`, `.stl`, `.ply`, `.3ds`, `.step`, `.max`, `.c4d`, `.ma`, `.mb`, `.abc`, `.x3d`, `.wrl` | Refused: "Files in .fbx format must be exported to GLB from the program that made them first…" (the extension is named). | Export to GLB from Blender or the source program. |
+| `.uasset` | Refused: "…Export Unreal .uasset files to GLB first." (see T022, owner decision) | |
+| A file whose content does not match its name (a glTF saved as `.glb`, a zip renamed `.glb`, a truncated GLB) | Refused as an invalid GLB or glTF. | Export again. |
+
+Checked by `backend/tests/importSources.integration.test.js` (the API, including that the owner can fetch the stored file byte for byte) and `tests/e2e/import-sources.spec.mjs` (the viewer draws each accepted variant with no console error). Sketchfab-style files are built by `backend/tests/helpers/makeSketchfabGlb.js`; no file was downloaded from Sketchfab. Models must be used with the permission of their author.
+
 ## Verification
 
 `npm run test:models` parses a real OBJ triangle and a USDZ archive with an embedded USDA triangle and verifies renderable geometry. Browser QA rendered a temporary OBJ, selected/moved its annotation and opened linked video. Existing viewer tests cover projection metadata/cache and legacy visual descriptions.

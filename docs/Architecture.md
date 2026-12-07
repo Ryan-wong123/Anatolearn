@@ -507,3 +507,7 @@ Two tests pin the question bank (private per teacher, ordered by body system, in
 ## Usability and visual pass (T041) — 7 December 2026
 
 `tests/e2e/visual-pass.spec.mjs` runs the main pages at 375, 768 and 1440 px in both themes for both roles (no sideways scroll, same navigation, axe, console errors, focus indicators) and measures text on the viewer's translucent panels against the worst backgrounds (lowest 5.16:1). It led to two layout fixes: the programme selector no longer clips the programme name on phones (`Layout.tsx`) and the Models header wraps like Videos and Library (`ModelGallery.tsx`).
+
+## Import sources (T042) — 7 December 2026
+
+`middleware/uploads.js` refuses files by extension and now answers with `unsupportedModelMessage(ext)`: archives get Sketchfab advice (upload the single GLB or OBJ, or unzip), other 3D formats are told to export to GLB, `.uasset` keeps its existing message, and anything else gets the generic message. `storage.validateModel` ignores a byte order mark at the start of a glTF and accepts OBJ faces with relative (negative) indices. Both changes were found by feeding the validator files shaped like those from Sketchfab and Windows tools. The supported-source table is in `docs/3d_model_tools.md`.

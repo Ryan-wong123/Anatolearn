@@ -353,3 +353,7 @@ Asset responses streamed by the API (`GET /models/...`, `/videos/...`, etc.) car
 ### GET /api/assets/link?path=/models/...
 
 Requires login. Runs the same access checks as the asset route (role, programme, publish state). Returns `{ "url", "presigned", "expires_at" }` with `Cache-Control: no-store`. With `STORAGE_DRIVER=s3` and a path under models, videos or captions, `url` is a presigned S3 link for that one object (models and captions 120 s, video 900 s, maximum 3,600 s; `ASSET_URL_TTL_SECONDS`, `ASSET_VIDEO_URL_TTL_SECONDS`) and `presigned` is true. Otherwise (local storage, legacy glTF companion files, other folders) `url` is the API path itself, `presigned` is false and `expires_at` is null. 400 for an invalid path; 404 when the file is missing or the user may not read it. Downloads are not affected and stay API-streamed and recorded.
+
+### Model upload refusals (T042)
+
+`POST /api/models` answers 400 with a message that names the fix: a zip or other archive (advice to upload the single .glb or OBJ inside, or the GLB download), another 3D format such as `.fbx` or `.blend` ("export the model to GLB"), `.uasset` ("export Unreal .uasset files to GLB first"), a glTF with external files, glTF 1.0, or content that does not match the extension. Nothing is stored on a refusal. Accepted: `.glb`, self-contained `.gltf` (2.0), `.obj`, `.usdz`.
