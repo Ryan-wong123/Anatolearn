@@ -24,7 +24,11 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: browser === 'chromium' && process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
+    // A headless Firefox on a machine without a GPU has no WebGL, so the 3D viewer cannot draw. E2E_HEADED=1 runs it with a window;
+    // under a virtual display (xvfb-run -a npm run test:e2e) it then gets software WebGL.
+    headless: !process.env.E2E_HEADED,
+    launchOptions: browser === 'chromium' && process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH }
+      : {},
   },
   projects: [{ name: browser, use: { browserName: browser } }],
   webServer: [

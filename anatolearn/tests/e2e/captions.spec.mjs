@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { cleanup, createUser, newStamp, pool, signIn } from './helpers.mjs';
+import { cleanup, createUser, go, newStamp, pool, signIn } from './helpers.mjs';
 
 // T017 (FR-35a, NFR-9a): a video's WebVTT captions reach the browser's own player: the track is attached with the English
 // label, selected by default, its cues load, and the cue for the current time is active, which is what the native controls
@@ -34,7 +34,7 @@ test('captions are attached, selected and show the right cue at the right time',
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => { if (new URL(response.url()).pathname.startsWith('/captions/')) captionResponses.push(response); });
   await signIn(page, student);
-  await page.goto(`/videos/${ids.captioned}`);
+  await go(page, `/videos/${ids.captioned}`);
   const video = page.locator('video').first();
   await expect(video).toBeAttached();
   await expect(video).toHaveAttribute('controls', '');   // the native player controls, which hold the caption menu
@@ -70,7 +70,7 @@ test('captions are attached, selected and show the right cue at the right time',
 
 test('a video without captions has no caption track', async ({ page }) => {
   await signIn(page, student);
-  await page.goto(`/videos/${ids.plain}`);
+  await go(page, `/videos/${ids.plain}`);
   const video = page.locator('video').first();
   await expect(video).toBeAttached();
   await expect(video.locator('track')).toHaveCount(0);

@@ -38,3 +38,10 @@ export async function signOutLocally(page) {
   await page.context().clearCookies();
   await page.evaluate(() => sessionStorage.clear());
 }
+
+// Opens a page once the current one has finished loading. WebKit reports requests that a navigation cancels (lazy route chunks,
+// API calls) as console errors, so navigating while a page is still loading would show errors that are not the app's.
+export async function go(page, path) {
+  await page.waitForLoadState('networkidle');
+  await page.goto(path);
+}

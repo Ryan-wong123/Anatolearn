@@ -28,12 +28,16 @@ test.afterAll(async () => { await cleanup(stamp); rmSync(join(publicDir, 'models
 const goTo = (page, path) => page.evaluate((to) => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
 const settle = (page) => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)));
 
-test(`opening and closing the viewer ${CYCLES} times leaves nothing running`, async ({ page }) => {
+test(`opening and closing the viewer ${CYCLES} times leaves nothing running`, async ({ page, browserName }) => {
   test.setTimeout(240_000);
   await page.addInitScript(installProbe);
-  const errors = [];
+  const errors = [], webkitWarnings = [];
+  // WebKit frees a context that was lost on purpose only when it collects garbage, so after many quick cycles it warns that there are
+  // "too many active WebGL contexts" and drops the oldest. The viewer has already let go of them (the counts below prove it), so these two
+  // warnings are counted and reported, not failed on, for WebKit only.
+  const WEBKIT_WEBGL = /too many active WebGL contexts|loseContext: context already lost/;
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) errors.push(`${message.text()} @ ${message.location().url}`); });   // the dev server has no favicon
+  page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) (browserName === 'webkit' && WEBKIT_WEBGL.test(message.text()) ? webkitWarnings : errors).push(`${message.text()} @ ${message.location().url}`); });   // the dev server has no favicon
   await signIn(page, student);
 
   const cycle = async () => {
@@ -59,5 +63,6 @@ test(`opening and closing the viewer ${CYCLES} times leaves nothing running`, as
   expect(open.contexts).toBe(1);
   expect(open.listeners).toBeGreaterThan(baseline.listeners);
   expect(open.frames).toBeGreaterThan(0);
+  if (webkitWarnings.length) test.info().annotations.push({ type: 'webkit-webgl-context-warnings', description: `${webkitWarnings.length} warnings over ${CYCLES + 4} openings` });
   expect(errors, 'console and page errors').toEqual([]);
 });

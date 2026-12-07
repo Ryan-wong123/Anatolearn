@@ -8,7 +8,7 @@ export default async function setup(config) {
   }
   const response = await fetch(new URL('/api/programs', origin));
   if (!response.ok) throw new Error('Start the local Docker app before browser QA.');
-  const output = execFileSync('docker', ['compose', 'exec', '-T', 'backend', 'node', 'tests/browser-fixture.js'], { encoding: 'utf8' });
+  const output = execFileSync('docker', ['compose', 'exec', '-T', '-e', `QA_PROGRAM_ID=${process.env.QA_PROGRAMME ?? '1'}`, 'backend', 'node', 'tests/browser-fixture.js'], { encoding: 'utf8' });
   const fixture = JSON.parse(output.trim().split(/\r?\n/).at(-1));
   mkdirSync('.playwright', { recursive: true });
   writeFileSync('.playwright/fixture.json', JSON.stringify(fixture));

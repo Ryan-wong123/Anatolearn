@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { copyFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { cleanup, createUser, newStamp, pool, signIn } from './helpers.mjs';
+import { cleanup, createUser, go, newStamp, pool, signIn } from './helpers.mjs';
 
 // T014 (FR-8 to FR-13, QG-4): for a student and for a teacher, selecting a label shows its description, marks it as the
 // selected one, offers the linked video only where one is linked, and plays that video. Console errors are recorded and must be none.
@@ -43,7 +43,7 @@ for (const role of ['student', 'teacher']) {
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) errors.push(`${message.text()} @ ${message.location().url}`); });
     await signIn(page, users[role]);
-    await page.goto(`/3dviewer/${modelId}`);
+    await go(page, `/3dviewer/${modelId}`);
     await expect(page.locator('canvas').first()).toBeAttached();
     await expect(page.getByText('Loading model...')).toHaveCount(0);
 

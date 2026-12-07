@@ -29,7 +29,8 @@ async function startSignIn(page, user) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-test('passkey: a wrong password stops registration; once added it signs in, then it can be removed', async ({ page }) => {
+test('passkey: a wrong password stops registration; once added it signs in, then it can be removed', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'uses the Chromium DevTools virtual authenticator; passkeys on Firefox and Safari need a manual check');
   const { client, authenticatorId } = await addVirtualAuthenticator(page);
   await signIn(page, teacher);
   await page.goto('/profile');
@@ -66,7 +67,8 @@ test('passkey: a wrong password stops registration; once added it signs in, then
   await signIn(page, teacher, /\/dashboard$/);
 });
 
-test('passkey: a device that does not hold the credential cannot finish signing in', async ({ page }) => {
+test('passkey: a device that does not hold the credential cannot finish signing in', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'uses the Chromium DevTools virtual authenticator; passkeys on Firefox and Safari need a manual check');
   const { client, authenticatorId } = await addVirtualAuthenticator(page);
   await signIn(page, second);
   await addPasskey(page, 'Lost phone');

@@ -132,7 +132,7 @@
 
 - [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
 - [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
-- [ ] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4)
+- [x] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4) Done: Firefox and WebKit projects already existed in the QA config; added `QA_PROGRAMME` (1 to 4) there, and a self-contained cross-browser core-flow spec `anatolearn/tests/e2e/core-flows.spec.mjs` (four programmes and a teacher) that runs in all three engines with `E2E_BROWSER`. Real Safari stays manual.
 - [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts); the PRD was amended for S3 and the performance targets on 2026-12-06 (research R6)
 - [ ] T039 [CC] Run `ops/Backup.ps1 -VerifyRestore` (or the Kubernetes backup job and a restore into a scratch database) and confirm hashes and row counts match, then record it (SC-010, NFR-15, NFR-26 to NFR-28)
 - [ ] T040 [P] [US5] Verify question-bank reuse by body system and teacher material upload/organisation by programme end to end (FR-42a, FR-42b, FR-49a, FR-49c) and add a test for any gap found in `anatolearn/backend/tests/`
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (29 checked, 19 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (30 checked, 18 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
