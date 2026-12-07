@@ -204,8 +204,15 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 | PUT | `/api/videos/:id` | authenticate, requireTeacher, manage('videos') |
 
 
-## Asset links (added with T047)
+## assets
 
-| Route | Auth | Result |
-| --- | --- | --- |
-| `GET /api/assets/link?path=` | login; same checks as the asset route | `{ url, presigned, expires_at }`; presigned single-object S3 link for models, videos and captions with the S3 driver, otherwise the API path; 400 invalid path, 404 not readable |
+Files are served by the API only to signed-in users who may read the owning model, video or resource (same checks for the link route and the file routes). `GET /api/assets/link?path=` returns `{ url, presigned, expires_at }`: a presigned single-object S3 link for models, videos and captions with the S3 driver, otherwise the API path itself; 400 invalid path, 404 not readable. The file routes stream the file with `Cache-Control: private, no-cache`, ETag and Last-Modified.
+
+| Method | Path | Guards |
+|---|---|---|
+| GET | `/api/assets/link` | authenticate |
+| GET | `/models/*` | authenticate |
+| GET | `/videos/*` | authenticate |
+| GET | `/resources/*` | authenticate |
+| GET | `/thumbnails/*` | authenticate |
+| GET | `/captions/*` | authenticate |

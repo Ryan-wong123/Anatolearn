@@ -44,9 +44,9 @@
 
 **Independent Test**: quickstart section 4 steps 1 and 3 plus the integration suite from T003.
 
-- [ ] T009 [P] [US1] Add a route-guard regression test that fails when any route in `anatolearn/backend/src/modules/*/*.routes.js` outside the documented public list (register, login, MFA, logout, health, programmes; `contracts/api-routes.md`) lacks `authenticate`, in `anatolearn/backend/tests/routeGuards.test.js`; add it to the `test` script
-- [ ] T010 [P] [US1] Add API tests that a student gets 403/404 on every teacher-only write route in `contracts/api-routes.md` (direct request, no UI), in `anatolearn/backend/tests/studentWriteDenied.integration.test.js`
-- [ ] T011 [US1] Verify signed-out file access: request model, video, resource and caption URLs without a session and confirm refusal (`anatolearn/backend/src/modules/assets/assets.service.js`); record in `docs/testing_log.md`
+- [x] T009 [P] [US1] Add a route-guard regression test that fails when any route in `anatolearn/backend/src/modules/*/*.routes.js` outside the documented public list (register, login, MFA, logout, health, programmes; `contracts/api-routes.md`) lacks `authenticate`, in `anatolearn/backend/tests/routeGuards.test.js`; add it to the `test` script — done 2026-12-06: `routeGuards.test.js` reads the real router, compares with the contract (also found and fixed missing asset routes in the contract)
+- [x] T010 [P] [US1] Add API tests that a student gets 403/404 on every teacher-only write route in `contracts/api-routes.md` (direct request, no UI), in `anatolearn/backend/tests/studentWriteDenied.integration.test.js` — done 2026-12-06: all 56 teacher/admin routes from the contract refused with 403 for a student using real published content, no table changed, and 401 signed out
+- [x] T011 [US1] Verify signed-out file access: request model, video, resource and caption URLs without a session and confirm refusal (`anatolearn/backend/src/modules/assets/assets.service.js`); record in `docs/testing_log.md` — done 2026-12-06: `signedOutAccess.integration.test.js`, 18 URLs x 6 request styles, none leak; old token refused after logout
 
 ---
 
@@ -69,7 +69,7 @@
 **Independent Test**: quickstart section 4 step 3; programme-matrix tests below.
 
 - [ ] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2, SC-005)
-- [ ] T016 [P] [US3] Add an integration test that a download request for a model with `models.is_downloadable = false` (data-model.md `Model.is_downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16, SC-005)
+- [x] T016 [P] [US3] Add an integration test that a download request for a model with `models.is_downloadable = false` (data-model.md `Model.is_downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16, SC-005) — done 2026-12-06; note the flag governs the download endpoint only, a signed-in reader of a published model can still fetch the same bytes through the viewer (see testing log)
 - [ ] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md`
 
 ---
@@ -104,7 +104,7 @@
 
 **Independent Test**: quickstart section 4 step 6.
 
-- [ ] T024 [P] [US6] Add an integration test that registration (with and without the teacher invite code) can never produce `admin` and that teacher and student tokens are refused on every users/audit route (`anatolearn/backend/tests/adminBoundary.integration.test.js`)
+- [x] T024 [P] [US6] Add an integration test that registration (with and without the teacher invite code) can never produce `admin` and that teacher and student tokens are refused on every users/audit route (`anatolearn/backend/tests/adminBoundary.integration.test.js`) — done 2026-12-06: 30 registration attempts with admin-like roles refused, extra body fields ignored, profile cannot change role, teacher and student refused on every admin route
 
 ---
 
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (15 checked, 33 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (20 checked, 28 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
