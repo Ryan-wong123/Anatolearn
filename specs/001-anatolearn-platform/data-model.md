@@ -1,6 +1,6 @@
 # Data Model: AnatoLearn Anatomy Education Platform
 
-Maps the spec's key entities to the PostgreSQL tables created by `anatolearn/backend/sql/001-025` (checked 2026-12-06 by reading the migrations). Column-level detail stays in [`docs/database_schema.md`](../../docs/database_schema.md); this file records entities, relationships, rules from the spec and the state changes that matter. Where a rule is only intended, it is marked *spec*; where it is visible in the migrations it is marked *schema*.
+Maps the spec's key entities to the PostgreSQL tables created by `anatolearn/backend/sql/001-026` (27 files, two share 023; checked 2026-12-06, reconciled 2026-12-07 by reading the migrations). Column-level detail stays in [`docs/database_schema.md`](../../docs/database_schema.md); this file records entities, relationships, rules from the spec and the state changes that matter. Where a rule is only intended, it is marked *spec*; where it is visible in the migrations it is marked *schema*.
 
 ## Entities
 

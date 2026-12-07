@@ -140,7 +140,7 @@
 - [ ] T042 [P] [US5] Verify importing externally created models and files exported from Sketchfab are accepted or rejected with a clear message (FR-32, FR-SM-1, NFR-19) and add the supported-source notes to `docs/3d_model_tools.md`
 - [ ] T045 [CC] Verify the S3 driver against a real bucket (or an S3-compatible service such as MinIO with `S3_ENDPOINT`): upload with validation and ClamAV scan, stream with Range, download, delete, orphan cleanup, and backup/restore; confirm the bucket is private and unreachable without the platform (FR-CS-3, FR-CS-4, FR-51, NFR-13, NFR-23); extend `anatolearn/backend/tests/s3Storage.test.js` and record in `docs/testing_log.md` — **partly done 2026-12-06 against MinIO** (`tests/s3.minio.integration.test.js`, `test:e2e:s3`, `fileCleanup` on S3): private bucket, presigned scope/expiry/tampering, Range, list/delete, orphan cleanup, upload limits, origin gating pass. Still open: ClamAV scan of an S3 upload, backup/restore, the bucket CORS JSON and IAM policy on real AWS S3 (MinIO has no per-bucket CORS API)
 - [x] T046 [CC] S3 delivery path decided with the owner on 2026-12-06: presigned S3 URLs (CloudFront deferred, API streaming rejected); recorded in `plan.md` ("Decision: S3 delivery path"), the constitution (v1.1.1), the spec (FR-CS-4, assumptions) and `docs/Deployment.md`
-- [ ] T038 [CC] Run `/speckit-analyze` and `/speckit-converge`, resolve findings, and update `docs/Architecture.md`, `docs/testing_log.md` and this file
+- [x] T038 [CC] Run `/speckit-analyze` and `/speckit-converge`, resolve findings, and update `docs/Architecture.md`, `docs/testing_log.md` and this file
 
 ---
 
@@ -167,4 +167,14 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (34 checked, 14 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 53 tasks (35 checked, 18 open) including Phase 11 (convergence, 2026-12-07); T038 was run on 2026-12-07 against the open tasks and T053 repeats it once they close. Each user story phase has at least one verification task.
+
+## Phase 11: Convergence
+
+Added by `/speckit-converge` on 2026-12-07; `/speckit-analyze` found no constitution conflicts and no uncovered requirement.
+
+- [ ] T049 [US5] Decide with the owner whether labels are embedded in downloaded model files (glTF extras/names) or the limit stays documented; implement or record the decision in spec Assumptions per FR-48 (partial)
+- [ ] T050 [US4] Make a quiz that contains a 3D question for an unpublished or deleted model fail cleanly (hide the question or block the start with a clear message) and turn the `todo` in `contentConsistency.integration.test.js` into a passing test per NFR-25 (partial)
+- [ ] T051 [CC] Investigate the sporadic WebKit `/api/programs` fetch failure seen in the e2e suite, fix the cause or document it, and remove the annotation in `anatolearn/tests/e2e` per SC-008 (partial)
+- [ ] T052 [CC] Clarify in spec FR-20/SC-005 that the download flag governs the download endpoint only (viewing the delivery copy stays allowed), and that administrators have no content access (FR-ADM-2), then align `docs/api_endpoints.md` per FR-20 (partial)
+- [ ] T053 [CC] Re-run `/speckit-analyze` and `/speckit-converge` after T039-T045 and T049-T052 close, and update this file's counts per T038 (missing)

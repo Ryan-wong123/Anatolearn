@@ -1132,3 +1132,11 @@ What changed: `docs/Architecture.md` now names the real dependency versions from
 Guard: `backend/tests/docsManifest.test.js` (3 tests, in `test:integration` because it loads the app) fails when a version named in the stack table differs from a manifest, when a runtime dependency is missing from the table, when the module list or count, migration count and range, or route counts are wrong, or when a tsconfig file stops being strict.
 
 Mutation checks (doc restored each time): an old Tailwind version, a wrong module count, a wrong route count, a wrong migration count, and a dependency removed from the table each fail the test.
+
+## Analyze and converge (T038) — 7 December 2026
+
+`/speckit-analyze` (read-only) over spec, plan, tasks, data-model and the constitution: no constitution conflicts, every FR and SC is covered by a task or an existing test, the contract lists 109 routes and the app registers 109, and the constrained fields named in tasks (`Model.is_downloadable`, `Annotation.model_id`, `Video.annotation_id`, `Attempt.student_id`) exist in the migrations. One stale item was fixed: `data-model.md` said migrations 001-025 (now 001-026, 27 files). Low findings left as they are: FR-50, FR-51, FR-CS-1 and FR-CS-3 overlap in wording.
+
+`/speckit-converge` appended Phase 11 (T049 to T053) for work the code does not yet satisfy: label embedding in downloads (FR-48), a quiz with an unpublished model's 3D question (NFR-25), the WebKit `/api/programs` fetch failure (SC-008), spec wording on the download flag and administrator access (FR-20, FR-ADM-2), and a re-run once T039 to T045 and T049 to T052 close. No hooks are registered.
+
+T038 was run while T039 to T045 are still open, so it covers the current state only; T053 repeats it.
