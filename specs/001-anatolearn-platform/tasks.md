@@ -94,7 +94,7 @@
 - [x] T020 [P] [US5] Add an integration test that deleting or unpublishing a model, annotation or video leaves linked labels, videos and quizzes consistent (data-model.md `Video.annotation_id`, `Annotation.model_id`; NFR-25) in `anatolearn/backend/tests/contentConsistency.integration.test.js`
 - [x] T021 [P] [US5] Add upload-rejection tests for unsupported format, oversized file, mismatched signature and malicious archive for models, videos and resources (`anatolearn/backend/tests/uploadRejection.integration.test.js`; FR-33, NFR-14, NFR-4)
 - [ ] T022 [US5] Decide with the owner whether `.uasset` stays "export to GLB first" (current message in `anatolearn/backend/src/middleware/uploads.js`) or gets conversion support; update `docs/3d_model_tools.md` and spec Assumptions (FR-31, FR-47, NFR-18; research R6)
-- [x] T023 [US5] Verify whether labels and metadata are preserved in downloaded files where the format allows (FR-48); fix or document the limit in `docs/3d_model_tools.md` Done: tested in `anatolearn/backend/tests/modelDownloadMetadata.integration.test.js`; the limit is documented in `docs/3d_model_tools.md` (labels are not embedded in the downloaded file). Whether to embed them is an owner decision.
+- [x] T023 [US5] Verify whether labels and metadata are preserved in downloaded files where the format allows (FR-48); fix or document the limit in `docs/3d_model_tools.md` Done: tested in `anatolearn/backend/tests/modelDownloadMetadata.integration.test.js`; the limit is documented in `docs/3d_model_tools.md` (labels were not embedded then; T049 added embedding for GLB, 2026-12-07).
 
 ---
 
@@ -167,13 +167,13 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 53 tasks (37 checked, 16 open) including Phase 11 (convergence, 2026-12-07); T038 was run on 2026-12-07 against the open tasks and T053 repeats it once they close. Each user story phase has at least one verification task.
+- Task counts: 53 tasks (38 checked, 15 open) including Phase 11 (convergence, 2026-12-07); T038 was run on 2026-12-07 against the open tasks and T053 repeats it once they close. Each user story phase has at least one verification task.
 
 ## Phase 11: Convergence
 
 Added by `/speckit-converge` on 2026-12-07; `/speckit-analyze` found no constitution conflicts and no uncovered requirement.
 
-- [ ] T049 [US5] Decide with the owner whether labels are embedded in downloaded model files (glTF extras/names) or the limit stays documented; implement or record the decision in spec Assumptions per FR-48 (partial)
+- [x] T049 [US5] Done 2026-12-07: labels are embedded in downloaded GLB files (`backend/src/glbLabels.js`), other formats unchanged and documented. Decide with the owner whether labels are embedded in downloaded model files (glTF extras/names) or the limit stays documented; implement or record the decision in spec Assumptions per FR-48 (partial)
 - [x] T050 [US4] Make a quiz that contains a 3D question for an unpublished or deleted model fail cleanly (hide the question or block the start with a clear message) Done: the start is refused with 409 and a clear message (`assessments.service.js`) and turn the `todo` in `contentConsistency.integration.test.js` into a passing test per NFR-25 (partial)
 - [ ] T051 [CC] (partial 2026-12-07: not reproduced in 35 flow runs and 3 full suites, diagnostics added to the flow test, see testing log; real Safari and nginx still to try) Investigate the sporadic WebKit `/api/programs` fetch failure seen in the e2e suite, fix the cause or document it, and remove the annotation in `anatolearn/tests/e2e` per SC-008 (partial)
 - [x] T052 [CC] Done 2026-12-07: spec Assumptions and SC-005 clarified, `docs/api_endpoints.md` aligned; checking the code showed administrators can read published shared content, recorded as an owner question. Clarify in spec FR-20/SC-005 that the download flag governs the download endpoint only (viewing the delivery copy stays allowed), and that administrators have no content access (FR-ADM-2), then align `docs/api_endpoints.md` per FR-20 (partial)

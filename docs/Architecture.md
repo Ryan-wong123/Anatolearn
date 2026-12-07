@@ -296,7 +296,7 @@ Production must serve the SPA/build plus the same-origin authenticated API/asset
 
 ## 13. Verification and remaining limits
 
-Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 72 backend unit tests, 152 database-backed integration tests (9 need MinIO) and 23 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
+Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 161 database-backed integration tests (11 need MinIO) and 23 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
 
 The Viewer route is lazy-loaded: the current build separates a 331.79 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
 
@@ -487,3 +487,7 @@ Implements the decision above. `GET /api/assets/link` (`modules/assets`) authori
 ## Download flag and administrator access, as built (T052) — 7 December 2026
 
 The spec now states what the code does: the per-model download flag governs the download endpoint (the original file); the viewer streams the readable model or its compressed copy to anyone allowed to read it. Administrators have no programme, so programme-assigned content answers 404 for them while published shared content passes the read rule (writes stay teacher-only). Pinned by `contentAccessSemantics.integration.test.js`. No application behaviour changed.
+
+## Labels in downloaded GLB files (T049) — 7 December 2026
+
+`GET /api/models/:id/download` now writes the model's labels into a GLB's own JSON (`extras.anatolearn`) through `src/glbLabels.js`, leaving geometry, textures and existing metadata untouched; other formats and unlabelled or oversized GLB files are sent as uploaded (`DOWNLOAD_EMBED_MAX_MB`, default 100). `http/controller.js` gained a `buffer` response kind for it. FR-48 is therefore met for GLB; the remaining formats use the JSON/CSV export. Tests: `glbLabels.test.js`, `modelDownloadMetadata.integration.test.js`.

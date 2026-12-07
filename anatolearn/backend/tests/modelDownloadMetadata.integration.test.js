@@ -7,9 +7,9 @@ const { makeGlb } = require('./helpers/makeGlb');
 const { optimizeGlb } = require('../src/modelOptimizer');
 const storage = require('../src/storage');
 
-// T023 (FR-47, FR-48): what a downloaded model file carries. The download is the stored original, byte for byte, so everything
-// the file itself holds (names, extras, copyright, object names, comments) survives. The labels and descriptions teachers add in
-// the app live in the database and are NOT written into the file; they leave the platform through the annotation export.
+// T023 and T049 (FR-47, FR-48): what a downloaded model file carries. Everything the file itself holds (names, extras, copyright,
+// object names, comments) survives. A GLB with labels also gets them written into its root extras (`extras.anatolearn`); other
+// formats cannot hold them and are sent as uploaded. Labels also leave the platform through the annotation export.
 const stamp = `dlm-${Date.now()}`;
 const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 let h; const created = [];
@@ -41,7 +41,7 @@ const annotate = async (id, label, description) => {
 };
 const download = async (user, id) => { const res = await h.call(user, 'GET', `/api/models/${id}/download`); return { res, bytes: Buffer.from(await res.arrayBuffer()) }; };
 
-test('a downloaded GLB is the uploaded file byte for byte, so its own metadata is intact; app labels are not embedded', async () => {
+test('a downloaded GLB keeps its own metadata and carries the labels in its extras; the geometry is untouched', async () => {
   h = await harness(stamp, [['student', 'student'], ['teacher', 'owner'], ['teacher', 'other']]);
   const io = new NodeIO();
   const doc = await io.readBinary(await makeGlb(20));
@@ -52,15 +52,19 @@ test('a downloaded GLB is the uploaded file byte for byte, so its own metadata i
   const original = Buffer.from(await io.writeBinary(doc));
 
   const model = await upload('femur.glb', original);
+  assert.equal(sha((await download(h.users.student, model.id)).bytes), sha(original), 'control: with no labels the download is the uploaded file');
   const label = `Greater trochanter ${stamp}`, description = `Attachment for gluteus medius ${stamp}`;
   await annotate(model.id, label, description);
   await annotate(model.id, `Lesser trochanter ${stamp}`, `Iliopsoas ${stamp}`);
 
+  const binary = (bytes) => bytes.subarray(20 + bytes.readUInt32LE(12));
   for (const who of ['student', 'owner']) {
     const { res, bytes } = await download(h.users[who], model.id);
     assert.equal(res.status, 200, who);
     assert.match(res.headers.get('content-disposition') || '', /attachment/);
-    assert.equal(sha(bytes), sha(original), `${who}: identical to the uploaded file`);
+    assert.match(res.headers.get('content-type') || '', /model\/gltf-binary/);
+    assert.notEqual(sha(bytes), sha(original), `${who}: labels were written in`);
+    assert.ok(Buffer.compare(binary(bytes), binary(original)) === 0, `${who}: geometry and textures are byte-identical`);
     const back = (await io.readBinary(bytes)).getRoot();
     assert.equal(back.getAsset().copyright, `(c) ${stamp} Anatomy Dept`);
     assert.equal(back.listScenes()[0].getName(), `Scene ${stamp}`);
@@ -68,11 +72,29 @@ test('a downloaded GLB is the uploaded file byte for byte, so its own metadata i
     assert.equal(back.listNodes()[0].getName(), `Femur node ${stamp}`);
     assert.deepEqual(back.listNodes()[0].getExtras(), { side: 'left', ref: stamp });
     assert.equal(back.listMeshes()[0].getName(), `Femur mesh ${stamp}`);
-    // The documented limit: labels and descriptions added in the app are not in the file.
-    assert.equal(bytes.includes(Buffer.from(label)), false, 'the label text is not embedded');
-    assert.equal(bytes.includes(Buffer.from(description)), false, 'the description is not embedded');
-    assert.equal(bytes.includes(Buffer.from('annotation')), false);
+    const embedded = back.getExtras().anatolearn;
+    assert.equal(embedded.format, 'anatolearn-labels');
+    assert.deepEqual(embedded.labels.map((l) => l.label), [label, `Lesser trochanter ${stamp}`]);
+    assert.equal(embedded.labels[0].description, description);
+    assert.equal(embedded.labels[0].color, '#ff0000');
+    assert.deepEqual(embedded.labels[0].data.position, { x: 0, y: 0, z: 1 });
   }
+  // A label added or removed later shows in the next download (no stale copy).
+  const second = (await pool.query('SELECT id FROM annotations WHERE model_id = $1 ORDER BY id DESC LIMIT 1', [model.id])).rows[0].id;
+  assert.equal((await h.call(h.users.owner, 'DELETE', `/api/annotations/${second}`)).status, 200);
+  const after = (await io.readBinary((await download(h.users.student, model.id)).bytes)).getRoot().getExtras().anatolearn.labels;
+  assert.deepEqual(after.map((l) => l.label), [label]);
+  await annotate(model.id, `Lesser trochanter ${stamp}`, `Iliopsoas ${stamp}`);
+});
+
+test('a model above the embedding size limit is downloaded as uploaded', async () => {
+  const original = await makeGlb(30);
+  const model = await upload('big.glb', original);
+  await annotate(model.id, `Big label ${stamp}`, 'd');
+  assert.equal((await download(h.users.student, model.id)).bytes.includes(Buffer.from(`Big label ${stamp}`)), true, 'control: embedded under the default limit');
+  process.env.DOWNLOAD_EMBED_MAX_MB = '0.000001';
+  try { assert.equal(sha((await download(h.users.student, model.id)).bytes), sha(original), 'over the limit: the original'); }
+  finally { delete process.env.DOWNLOAD_EMBED_MAX_MB; }
 });
 
 test('with a compressed delivery copy present, the download is still the original', async () => {
@@ -91,6 +113,7 @@ test('with a compressed delivery copy present, the download is still the origina
 test('a downloaded OBJ keeps its object names, groups, comments and material reference', async () => {
   const obj = Buffer.from(`# exported for ${stamp}\nmtllib bone.mtl\no Femur_${stamp}\ng shaft\nusemtl bone\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n`);
   const model = await upload('femur.obj', obj);
+  await annotate(model.id, `Obj label ${stamp}`, 'd');   // a format that cannot hold labels is still sent exactly as uploaded
   const { res, bytes } = await download(h.users.student, model.id);
   assert.equal(res.status, 200);
   assert.equal(sha(bytes), sha(obj));

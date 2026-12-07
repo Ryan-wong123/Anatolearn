@@ -43,6 +43,10 @@ function controller(operation) {
         switch (result.kind) {
             case 'status': return res.sendStatus(result.status);
             case 'send': return res.send(result.body);
+            case 'buffer':
+                res.attachment(result.filename);
+                res.type(result.contentType);
+                return res.send(result.body);
             case 'file': return res.sendFile(result.path);
             case 'object': return storage.sendObject(res, result.assetPath, { range: req.headers.range, filename: result.filename, conditional: result.conditional });
             case 'download':

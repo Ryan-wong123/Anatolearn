@@ -1175,3 +1175,15 @@ Docs: spec Assumptions (two dated clarifications) and SC-005 reworded; `docs/api
 Mutation checks (source restored): download flag ignored (fails two tests), administrator allowed to read everything, administrator allowed to read nothing (each fails the admin test).
 
 Owner question left open: should an administrator be refused shared content through the API too? No code was changed.
+
+## Labels embedded in downloaded GLB files (T049) — 7 December 2026
+
+Backend lint clean; `npm test` 75 of 75 (adds `glbLabels.test.js`); `npm run test:integration` 150 passed, 0 failed, 11 skipped (MinIO only).
+
+What changed (FR-48 built, not only documented): `backend/src/glbLabels.js` rewrites a GLB's JSON chunk to add the model's labels under the root `extras.anatolearn` (id, type, label, description, colour and the label's own data, minus the rebuildable `cachedGeometry`), pads the chunk to four bytes, fixes the header length and leaves the binary chunk untouched. `downloadModel` calls it for `.glb` files that have labels, reading the labels fresh from the database, and sends the result with `Content-Type: model/gltf-binary`. A GLB without labels, glTF, OBJ and USDZ are sent as uploaded; a GLB above `DOWNLOAD_EMBED_MAX_MB` (default 100) or one the rewrite refuses is also sent as uploaded. The stored original is never changed and the download is still logged. New response kind `buffer` in `http/controller.js`.
+
+Tests: `glbLabels.test.js` (3 unit tests: result readable by glTF-Transform with extras merged and cached geometry dropped, binary chunk byte-identical, non-GLB or damaged input refused). `modelDownloadMetadata.integration.test.js` now asserts, for a student and the owner, that the labels are in the downloaded GLB, the geometry and every existing name and extra are intact, a deleted label disappears from the next download, a GLB with no labels is byte-identical, an OBJ with a label is byte-identical, and a file over the size limit is the original.
+
+Mutation checks (source restored): chunk padding removed, header length not updated, binary chunk dropped, existing extras overwritten, cached geometry kept, embedding switched off, size limit ignored: each fails a test. Embedding allowed for every extension survives alone because `embedLabels` itself refuses anything that is not a GLB (two layers).
+
+Not covered: a GLB that uses extensions the viewer needs decoders for is rewritten without decoding (JSON only), so it is safe, but no test loads such a file; real S3 downloads of GLB (the S3 path reads the object into memory the same way; MinIO tests do not cover it); label positions are in the viewer's coordinate space and no test checks them against another application.

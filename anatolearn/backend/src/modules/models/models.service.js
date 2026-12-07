@@ -6,6 +6,8 @@ const quota = require('../../quota');
 const { assertImageSize } = require('../../imageSize');
 const { removeFiles } = require('../../assetCleanup');
 const delivery = require('./models.delivery');
+const { embedLabels } = require('../../glbLabels');
+const annotationsRepository = require('../annotations/annotations.repository');
 const { visibleRows, paged } = require('../catalog/catalog.service');
 async function setDownloadPermission(input) {
     const outcomeMeta = { headers: {}, cookies: [] };
@@ -127,6 +129,21 @@ async function updateModel(input) {
     }
     return ({ ...outcomeMeta, status: 200, kind: 'json', body: result.rows[0] });
 }
+const embedLimit = () => (Number(process.env.DOWNLOAD_EMBED_MAX_MB) > 0 ? Number(process.env.DOWNLOAD_EMBED_MAX_MB) : 100) * 1024 * 1024;
+async function withLabels(model, ext) {
+    if (ext.toLowerCase() !== '.glb') return null;
+    try {
+        const labels = (await annotationsRepository.listForExport([model.id])).rows;
+        if (!labels.length) return null;
+        const size = await storage.statAsset(model.file_path);
+        if (size === null || size > embedLimit()) return null;
+        return embedLabels(await storage.readAsset(model.file_path), { title: model.title, labels });
+    }
+    catch (err) {
+        console.error('Could not embed labels in the download (sending the original):', err.message);
+        return null;
+    }
+}
 async function downloadModel(input) {
     const outcomeMeta = { headers: {}, cookies: [] };
     try {
@@ -149,6 +166,10 @@ async function downloadModel(input) {
         catch (logErr) {
             console.error("Failed to log download (continuing anyway):", logErr);
         }
+        // FR-48: a GLB can hold the labels in its own JSON, so they are written in; every other format is sent as uploaded. Any
+        // problem (no labels, too large, not a rewritable GLB) falls back to the original file.
+        const embedded = await withLabels(model, ext);
+        if (embedded) return ({ ...outcomeMeta, status: 200, kind: 'buffer', body: embedded, filename: downloadName, contentType: 'model/gltf-binary' });
         if (storage.REMOTE)
             return ({ ...outcomeMeta, status: 200, kind: 'object', assetPath: model.file_path, filename: downloadName });
         return ({ ...outcomeMeta, status: 200, kind: 'download', path: storage.resolveAsset(model.file_path), filename: downloadName });
