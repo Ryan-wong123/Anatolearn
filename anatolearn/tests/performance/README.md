@@ -1,6 +1,6 @@
 # Performance benchmarks
 
-Three benchmarks back the spec's performance criteria (`specs/001-anatolearn-platform/spec.md`, SC-006, SC-007 and NFR-6). All report; none is part of CI. Record results in `docs/testing_log.md`.
+Four benchmarks back the spec's performance criteria (`specs/001-anatolearn-platform/spec.md`, SC-006, SC-007, NFR-6 and NFR-9). All report; none is part of CI. Record results in `docs/testing_log.md`.
 
 ## Model load time (SC-006): `npm run test:perf`
 
@@ -13,6 +13,10 @@ Caveats: the browser may render in software (no GPU), which adds to the measured
 ## Viewer interaction smoothness (NFR-6): `npm run test:perf` (`viewer-interaction.spec.mjs`)
 
 Same rig as the load-time benchmark. Opens a 50 MB model with two labels as a student, then records every animation-frame interval (a page-wide `requestAnimationFrame` sampler) during an idle period, an orbit drag, a wheel zoom, a right-button pan and three label selections. Writes `test-results/performance/viewer-interaction.json` with, per gesture, frames, frames per second, median and 95th-percentile frame time and the longest frame, plus the WebGL renderer name and whether it is software. Settings: `PERF_MODEL_MB` (default 50), `PERF_GESTURE_MS` (default 2000), `PERF_FPS_FLOOR` (default 30), `PERF_ENFORCE=1` (fail when a gesture is below the floor). "Smooth" is not yet defined with the owner, so the floor is a placeholder and by default the test only reports. Run it with `PERF_MODEL_MB=1` as a control: a rig that holds 60 fps on a small model but not on the large one is limited by the model, not by the machine.
+
+## Video playback responsiveness (NFR-9): `npm run test:perf` (`video-playback.spec.mjs`)
+
+Generates a 20 MB, 60 second WebM with `ffmpeg` (or copies `PERF_VIDEO_FILE`; the test skips when neither is possible), then for each speed in `PERF_VIDEO_NETWORKS` (default `0,20,4` Mbit/s, 0 = localhost, 20 ms latency when throttled) and with the browser's Range requests allowed and then stripped, opens the player as a student in a fresh browser context (first visit, progress reset). It records time to first frame (`loadeddata`) and to playing, the number and length of stalls during `PERF_PLAY_SECONDS` of playback (default 10), a one-second timeline of position, ready state and buffered seconds, and the time to land a seek to the middle. Writes `test-results/performance/video-playback.json`. Reports only; with `PERF_ENFORCE=1` it fails above `PERF_FIRST_FRAME_MS` (default 2000) or `PERF_MAX_REBUFFERS` (default 0). The limits are placeholders until agreed with the owner.
 
 ## Student journey load (SC-007): `npm run test:load`
 

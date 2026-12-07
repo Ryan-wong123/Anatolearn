@@ -1279,3 +1279,22 @@ Reading: with a 1 MB model the rig holds 60 fps in every gesture, so the roughly
 Checks: enforce mode with the 30 fps floor fails (orbit 16.3), and with a floor of 5 it passes. Lint clean.
 
 Left open: the run on a machine with a GPU (the number NFR-6 and SC-006 are about); the owner's definition of smooth (a frame-rate floor and the hardware it applies to); real anatomy models, which are usually indexed and far lighter than this synthetic one; whether the viewer should draw only when something changes (it redraws every frame while idle, which costs battery on laptops and phones). The last is a design question for the owner and the code is unchanged.
+
+## Video playback responsiveness (T044, partial) — 7 December 2026
+
+New `tests/performance/video-playback.spec.mjs`, run by `npm run test:perf`; it reports, and fails only with `PERF_ENFORCE=1`. Video: 20.5 MB, 60 s, 1280 x 720 VP8 WebM made by ffmpeg (about 2.7 Mbit/s, noisy content so it does not compress away). Rig: Chromium on the same 4-CPU machine as the backend (local storage), a fresh browser context per run, 10 s of playback watched, 20 ms added latency when throttled. Range "stripped" means the test removes the `Range` header from the browser's requests, so the server answers 200 with the whole file.
+
+| Network | Range | First frame (ms) | Playing (ms) | Stalls | Seconds played in 10 s | Seek to middle (ms) |
+|---|---|---|---|---|---|---|
+| localhost | allowed | 524 | 967 | 0 | 10.1 | 46 |
+| localhost | stripped | 598 | 869 | 0 | 10.1 | 86 |
+| 20 Mbit/s | allowed | 984 | 1,000 | 0 | 10 | 106 |
+| 20 Mbit/s | stripped | 5,454 | 5,472 | 0 | 1.3 | 4,303 |
+| 4 Mbit/s | allowed | 2,385 | 2,409 | 0 | 9.9 | 393 |
+| 4 Mbit/s | stripped | 24,644 | 24,667 | 0 | 0 | 23,861 |
+
+Reading: with Range requests the first visit starts in about 1 s at 20 Mbit/s and 2.4 s at 4 Mbit/s, never stalls, and a seek lands in 0.4 s or less. Without Range, on a slow link, the first frame takes 5.5 s at 20 Mbit/s and 24.6 s at 4 Mbit/s (about the time to download most of the file), and the picture does not advance for the next several seconds although the browser reports it has enough data (ready state 4); in the 4 Mbit/s run it had not moved after 10 s. Seeks wait just as long. The cause is not identified: the likely one is that this WebM keeps its index at the end of the file, so without Range the browser must fetch the whole file before it can play, but that was not confirmed. The result is what matters for operations: **Range support end to end is what keeps first-visit video responsive**, which is why `docs/Deployment.md` requires proxies and the CDN to pass Range and why the S3 streaming path honours it. Stall counts are 0 everywhere because no run started playing and then ran dry; the slowness shows up as late start instead, so time to first frame and seconds played are the numbers to watch.
+
+Checks: the test fails if Range headers are sent when stripped, or not sent when allowed (4 partial 206 responses were seen in each allowed run); enforce mode fails at 4 Mbit/s against the 2,000 ms placeholder (2,319 ms in that run). Lint clean.
+
+Left open: the owner's acceptance numbers (first-frame time, stall count and the network they apply to); H.264 MP4, the format teachers are most likely to upload (this Chromium build is run with the test's WebM only); the real S3 or CDN path (local disk here); a video whose index is at the start of the file, to confirm the cause above; captions (T017 covers them).
