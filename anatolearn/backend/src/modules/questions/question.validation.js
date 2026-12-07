@@ -34,6 +34,8 @@ function validCustomMarkers(markers, targetCount) {
 }
 function validQuestion(q) {
   if (typeof q.question !== 'string' || !q.question.trim()) return false;
+  // The body-system category column holds 100 characters; a longer one would be a database error, not a refusal.
+  if (q.category !== undefined && q.category !== null && (typeof q.category !== 'string' || q.category.length > 100)) return false;
   if (q.format === 'mcq') return ['option_a','option_b','option_c','option_d'].every(k => typeof q[k] === 'string' && q[k].trim()) && ['A','B','C','D'].includes(q.correct_option);
   if (q.format === 'open_ended') return typeof q.model_answer === 'string' && !!q.model_answer.trim();
   if (!['region_identification','annotation_matching'].includes(q.format)) return false;

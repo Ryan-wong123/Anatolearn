@@ -267,11 +267,11 @@ This section supersedes older submission/download/result behavior in historical 
 | GET /api/quizzes/:id/attempts | teacher | all graded and pending attempts, including student_name |
 | GET /api/attempts/:id and /api/attempts/:id/answers | owner or teacher | other accounts receive 404; answer review includes question/options and grading. For students `correct_option` and `model_answer` are `null` until the attempt is `graded` (all-MCQ attempts are graded at once; attempts with open-ended questions after the teacher finishes marking). The `feedback` in the `POST /api/quizzes/:id/submit` response follows the same rule |
 | PATCH /api/attempt-answers/:id/grade | teacher | finite `{teacher_score:0..100}`, open-ended answers only; transactional update/final score |
-| GET /api/question-bank | teacher | bank records including category and keys |
-| POST /api/question-bank/from-question/:id | teacher | `{category?: string}` -> independent bank copy |
-| PUT /api/question-bank/:id | teacher | complete question/format/category and MCQ options/key or model_answer |
+| GET /api/question-bank | teacher | the caller's own bank records (and unclaimed ones) including category and keys, ordered by category; never another teacher's |
+| POST /api/question-bank/from-question/:id | teacher | `{category?: string}` (body system, up to 100 characters) -> independent bank copy. 400 for a 3D question (the bank holds multiple-choice and open-ended questions only) or a category over 100 characters |
+| PUT /api/question-bank/:id | teacher | complete question/format/category (up to 100 characters) and MCQ options/key or model_answer; format must be `mcq` or `open_ended` |
 | DELETE /api/question-bank/:id | teacher | removes bank record; quiz copies retained |
-| POST /api/quizzes/:id/bank-questions/:bankId | teacher | independent per-quiz copy, including category; quiz type derived |
+| POST /api/quizzes/:id/bank-questions/:bankId | teacher | independent per-quiz copy, including category; quiz type derived. 409 if the bank entry is not a multiple-choice or open-ended question |
 
 Starting an attempt and changing its questions coordinate through parent-quiz locks. Question CRUD/imports reject quizzes with existing attempts or active sessions (409); use a new quiz for revised assessments. Submission locks and consumes its session in one transaction with attempt/answers. Replays and expired sessions return 409; validation returns 400; database failures roll back all writes. Timed sessions allow a ten-second delivery grace after their deadline; the browser auto-submits on timeout. Open-ended results remain pending until graded.
 
