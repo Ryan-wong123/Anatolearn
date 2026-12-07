@@ -1102,3 +1102,11 @@ Frontend `tsc -b` passes with zero errors; ESLint clean; `npm run build` succeed
 Finding: the plan and research note R3 said `strict` was not enabled. It was in effect all along: TypeScript 6.0.3 turns `strict` on by default, and a deliberate `const x: string = null` failed `tsc -p tsconfig.app.json` with no flags. Running with `--strict` gave 0 errors over 618 source files, so no batches by folder were needed.
 
 Changes: `"strict": true` is now written out in `tsconfig.app.json` and `tsconfig.node.json`, so the setting no longer depends on the compiler default. Also enabled `noImplicitReturns` (0 errors) and `noImplicitOverride` (3 errors, fixed with `override` on `ErrorBoundary`'s `state`, `componentDidCatch` and `render`; behaviour unchanged). Checked and left off: `noUncheckedIndexedAccess` (43 errors) and `exactOptionalPropertyTypes` (33 errors); `useUnknownInCatchVariables` is already covered by `strict`. The backend is JavaScript and is not type checked.
+
+## Downloaded models: labels and metadata (T023) — 7 December 2026
+
+`modelDownloadMetadata.integration.test.js` (4 tests) passes; backend lint clean. A GLB with copyright, scene, node and mesh names and extras, and an OBJ with comments, object and group names and material reference, are uploaded, made downloadable and downloaded by a student and the owning teacher: the bytes are identical to the upload and every piece of metadata reads back. With a compressed delivery copy present the download is still the original. Labels added in the app (two on the GLB) are not in the downloaded bytes (documented limit). The annotation export returns label, description, colour and position as JSON, and CSV with formula-looking labels neutralised; students and signed-out requests are refused, and another teacher gets 404 for a draft they do not own.
+
+Mutation checks (each fails a test, source restored): download served from the delivery copy; export open to students; CSV formula escaping removed.
+
+Result: FR-48 is met for the metadata a file already carries; embedding the app's labels in the downloaded file is not built and is recorded as an owner decision in `docs/3d_model_tools.md`. Not tested: USDZ and glTF-with-companions downloads (the same stored-original code path), S3 storage (the download streams the same object).

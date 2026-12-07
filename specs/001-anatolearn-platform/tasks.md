@@ -94,7 +94,7 @@
 - [x] T020 [P] [US5] Add an integration test that deleting or unpublishing a model, annotation or video leaves linked labels, videos and quizzes consistent (data-model.md `Video.annotation_id`, `Annotation.model_id`; NFR-25) in `anatolearn/backend/tests/contentConsistency.integration.test.js`
 - [x] T021 [P] [US5] Add upload-rejection tests for unsupported format, oversized file, mismatched signature and malicious archive for models, videos and resources (`anatolearn/backend/tests/uploadRejection.integration.test.js`; FR-33, NFR-14, NFR-4)
 - [ ] T022 [US5] Decide with the owner whether `.uasset` stays "export to GLB first" (current message in `anatolearn/backend/src/middleware/uploads.js`) or gets conversion support; update `docs/3d_model_tools.md` and spec Assumptions (FR-31, FR-47, NFR-18; research R6)
-- [ ] T023 [US5] Verify whether labels and metadata are preserved in downloaded files where the format allows (FR-48); fix or document the limit in `docs/3d_model_tools.md`
+- [x] T023 [US5] Verify whether labels and metadata are preserved in downloaded files where the format allows (FR-48); fix or document the limit in `docs/3d_model_tools.md` Done: tested in `anatolearn/backend/tests/modelDownloadMetadata.integration.test.js`; the limit is documented in `docs/3d_model_tools.md` (labels are not embedded in the downloaded file). Whether to embed them is an owner decision.
 
 ---
 
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (31 checked, 17 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (32 checked, 16 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.

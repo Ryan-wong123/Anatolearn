@@ -35,7 +35,7 @@ Phase 0 output. Each entry gives a decision, rationale, alternatives and the **e
 ## R6. Requirement/code mismatches to reconcile
 
 - `.uasset`: upload rejects it with a message to export to GLB (read, `uploads.js`); FR-31/FR-47/NFR-18 say "where technically feasible". **Decision pending**: accept as the documented limit or plan conversion support.
-- Embedded labels on download (FR-48): Architecture.md notes an annotation export exists and embedded exports are out of scope for an earlier change; not verified.
+- Embedded labels on download (FR-48): **verified 7 December 2026** (T023). The download is the stored original, byte for byte, so the file's own metadata survives; labels and descriptions added in the app are not written into the file and leave the platform only through the annotation export. Documented in `docs/3d_model_tools.md`; embedding them would be new work and an owner decision.
 - Cloud storage (FR-50/51, FR-CS-1/2): the PRD lists it out of scope, but an S3 driver exists (read) and the owner decided on 2026-12-06 that storage uses S3. The spec now treats it as in scope (FR-CS-3/4) and the constitution was amended to v1.1.0; the PRD text is unchanged pending the owner's go-ahead.
 - `docs/Architecture.md` section 2 lists older dependency ranges than the manifests (for example React ^19.2.6 versus ^19.3.1 in `package.json`) (read).
 
