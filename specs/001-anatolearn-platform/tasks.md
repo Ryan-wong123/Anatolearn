@@ -81,7 +81,7 @@
 **Independent Test**: quickstart section 4 step 5.
 
 - [x] T018 [P] [US4] Add an integration test for timer expiry (attempt closed within the ten-second grace) and for resuming an attempt after reload (`anatolearn/backend/tests/quizTimer.integration.test.js`)
-- [ ] T019 [US4] Verify that a student sees only their own attempts and a teacher sees all (data-model.md `Attempt.student_id`; FR-17, FR-18) and record in `docs/testing_log.md`
+- [x] T019 [US4] Verify that a student sees only their own attempts and a teacher sees all (data-model.md `Attempt.student_id`; FR-17, FR-18) and record in `docs/testing_log.md`
 
 ---
 
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (23 checked, 25 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (24 checked, 24 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.

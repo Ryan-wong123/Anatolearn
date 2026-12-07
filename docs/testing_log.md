@@ -1047,3 +1047,9 @@ Mutation checks: each test fails when the matching rule is weakened (deadline gr
 Runner change: `test:integration` now runs with `--test-concurrency=1`. These suites count rows, files and administrators in shared tables, so parallel files made them fail at random.
 
 Finding, not changed (owner decision): a quiz whose 3D question uses an unpublished model still starts (200). It is recorded as a `todo` test in `contentConsistency.integration.test.js`.
+
+## Attempt visibility (T019) — 7 December 2026
+
+`attemptVisibility.integration.test.js` (7 tests) with real attempts for two students, an owning teacher and a second teacher. A student's `GET /api/students/me/attempts` returns only their own attempts (none for a student with no attempts). Another student's attempt and answers return 404, identical to a missing attempt and without the other student's details. A student cannot list a quiz's attempts (403/404). The owning teacher sees every attempt with student names and the answer key. A teacher who does not own the quiz gets nothing (list not 200, attempt and answers 404). Signed-out requests get 401. `npm run test:integration` is wired to include it.
+
+Mutation checks: the rule is enforced twice (`contentAccess` middleware and the quiz service). Removing either layer alone leaves the tests green, as intended; removing both fails the student-reads-other and non-owner-teacher tests; removing the `student_id` filter on `/api/students/me/attempts` fails the own-attempts test.
