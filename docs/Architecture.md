@@ -491,3 +491,7 @@ The spec now states what the code does: the per-model download flag governs the 
 ## Labels in downloaded GLB files (T049) — 7 December 2026
 
 `GET /api/models/:id/download` now writes the model's labels into a GLB's own JSON (`extras.anatolearn`) through `src/glbLabels.js`, leaving geometry, textures and existing metadata untouched; other formats and unlabelled or oversized GLB files are sent as uploaded (`DOWNLOAD_EMBED_MAX_MB`, default 100). `http/controller.js` gained a `buffer` response kind for it. FR-48 is therefore met for GLB; the remaining formats use the JSON/CSV export. Tests: `glbLabels.test.js`, `modelDownloadMetadata.integration.test.js`.
+
+## Second analyze and converge pass — 7 December 2026
+
+Re-run after T049 to T052 (task T053): no constitution conflicts and no stale statements; one new task, T054, for an end-to-end test of the SC-004 teacher journey. The remaining open tasks need Docker, a GPU, a staging deployment or an owner decision. No application behaviour changed.

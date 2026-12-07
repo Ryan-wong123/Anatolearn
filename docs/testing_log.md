@@ -1187,3 +1187,11 @@ Tests: `glbLabels.test.js` (3 unit tests: result readable by glTF-Transform with
 Mutation checks (source restored): chunk padding removed, header length not updated, binary chunk dropped, existing extras overwritten, cached geometry kept, embedding switched off, size limit ignored: each fails a test. Embedding allowed for every extension survives alone because `embedLabels` itself refuses anything that is not a GLB (two layers).
 
 Not covered: a GLB that uses extensions the viewer needs decoders for is rewritten without decoding (JSON only), so it is safe, but no test loads such a file; real S3 downloads of GLB (the S3 path reads the object into memory the same way; MinIO tests do not cover it); label positions are in the viewer's coordinate space and no test checks them against another application.
+
+## Second analyze and converge pass (T053) — 7 December 2026
+
+Read-only `/speckit-analyze` over spec, plan, tasks, data model and constitution after T049 to T052: no constitution conflicts; task ids are unique and consecutive; 38 checked before this pass; the FRs without a task of their own (FR-12, FR-27, FR-30, FR-34 to FR-45, FR-49) sit inside the user-story goal ranges and were built before this phase. The spec's FR-48 assumption line already matches the new GLB embedding. No hooks are registered.
+
+`/speckit-converge` appended T054: no end-to-end test covers SC-004 (a teacher uploads a model, places a label, links a video and publishes in one session through the interface; today only the API and the viewer-label flow are tested). Everything else the code does not yet meet is already an open task: T004 (Docker QA suite), T022 (`.uasset` decision), T030 to T033 (GPU and staging measurements), T039 (backup restore), T040 to T045, T051 (WebKit failure, not reproduced).
+
+T053 was run while T039 to T045 and T051 are still open, so it covers the current state; run it again when they close. Totals: 54 tasks, 39 checked, 15 open.
