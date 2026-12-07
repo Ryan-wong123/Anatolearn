@@ -479,3 +479,7 @@ Implements the decision above. `GET /api/assets/link` (`modules/assets`) authori
 ## Analyze and converge — 7 December 2026
 
 `/speckit-analyze` and `/speckit-converge` were run over the spec, plan, tasks and data model (task T038). No constitution conflict was found, the route contract (109) matches the registered routes, and `data-model.md` now names migrations 001 to 026. Phase 11 of `tasks.md` (T049 to T053) lists the remaining gaps: label embedding in downloads, a quiz question whose 3D model is unpublished, the WebKit `/api/programs` failure, spec wording on the download flag and administrator access, and a repeat of this check after the open tasks close. No application behaviour changed.
+
+## Quiz start with an unavailable 3D model (T050) — 7 December 2026
+
+`POST /api/quizzes/:id/start` now refuses (409, clear message, no session) when a 3D question's model is unpublished, deleted or outside the student's programme, using the shared `canRead` rule. Sessions already started keep their snapshot. Test: `contentConsistency.integration.test.js`.

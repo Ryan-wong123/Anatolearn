@@ -73,7 +73,10 @@ async function updateAttemptGrade(parameters, connection) {
 async function findAnnotationReference(parameters, connection) {
     return connection.query('SELECT annotation_data FROM annotations WHERE id=$1 AND model_id=$2', parameters);
 }
+async function findModelAccess(parameters, connection) {
+    return connection.query('SELECT id,is_published,program_id,owner_id FROM models WHERE id=ANY($1::int[])', parameters);
+}
 async function listModelAnnotationLabels(parameters, connection) {
     return connection.query('SELECT id,label FROM annotations WHERE model_id=$1 AND id=ANY($2::int[])', parameters);
 }
-module.exports = { findAnnotationReference, listModelAnnotationLabels, findLatestSessionForStudent, lockStartForStudent, findActiveSession, lockOwnedDraft, saveDraft, closeOwnedSession, begin, findQuizForShare, rollback, listQuizQuestions, insertSession, commit, lockOwnedSession, insertAttempt, insertAnswer, completeSession, findAnswerWithFormat, lockAttempt, updateAnswerGrade, listAttemptAnswers, updateAttemptGrade };
+module.exports = { findModelAccess, findAnnotationReference, listModelAnnotationLabels, findLatestSessionForStudent, lockStartForStudent, findActiveSession, lockOwnedDraft, saveDraft, closeOwnedSession, begin, findQuizForShare, rollback, listQuizQuestions, insertSession, commit, lockOwnedSession, insertAttempt, insertAnswer, completeSession, findAnswerWithFormat, lockAttempt, updateAnswerGrade, listAttemptAnswers, updateAttemptGrade };

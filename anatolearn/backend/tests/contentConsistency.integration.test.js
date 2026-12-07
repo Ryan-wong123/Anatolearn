@@ -99,13 +99,21 @@ test('a quiz with student attempts cannot be deleted; an unused quiz is deleted 
   assert.equal((await pool.query('SELECT owner_id FROM videos WHERE id = $1', [c.video])).rows.length, 1, 'videos survive too');
 });
 
-// Known gap (spec NFR-25): a quiz question that uses a model the student cannot open is still started. The student gets a
-// question they cannot answer. Marked todo so it documents the gap without failing the suite; it passes once fixed.
-test('starting a quiz whose 3D question uses an unpublished model is refused', { todo: 'owner decision: refuse the start, or skip the question' }, async () => {
+// NFR-25: a quiz with a 3D question whose model the student cannot open is not started (409 with a clear message).
+test('starting a quiz whose 3D question uses an unpublished model is refused', async () => {
   const model = await one("INSERT INTO models(title,file_path,is_published,program_id) VALUES($1,'/models/none3.glb',false,1) RETURNING id", [stamp]); made.models.push(model);
   const a = await one("INSERT INTO annotations(model_id,annotation_type,label,annotation_data) VALUES($1,'point','A','{}') RETURNING id", [model]);
   const b = await one("INSERT INTO annotations(model_id,annotation_type,label,annotation_data) VALUES($1,'point','B','{}') RETURNING id", [model]);
   const quiz = await one("INSERT INTO quizzes(title,is_published,program_id) VALUES($1,true,1) RETURNING id", [stamp]); made.quizzes.push(quiz);
   await pool.query("INSERT INTO quiz_questions(quiz_id,question,format,question_config) VALUES($1,'Match','annotation_matching',$2)", [quiz, JSON.stringify({ model_id: model, annotation_ids: [a, b] })]);
-  assert.notEqual((await freshStart(quiz)).status, 200);
+  const refused = await freshStart(quiz);
+  assert.equal(refused.status, 409);
+  assert.match((await refused.json()).message, /3D question whose model is not available/);
+  assert.equal((await pool.query('SELECT count(*)::int n FROM quiz_sessions WHERE quiz_id=$1', [quiz])).rows[0].n, 0, 'no session is created');
+  await pool.query('UPDATE models SET is_published=true WHERE id=$1', [model]);
+  assert.equal((await freshStart(quiz)).status, 200, 'control: it starts once the model is published');
+  await pool.query('UPDATE models SET program_id=2 WHERE id=$1', [model]);
+  const open = await (await h.call(h.users.student, 'GET', `/api/quizzes/${quiz}/active`)).json().catch(() => ({}));
+  if (open.session_id) await h.call(h.users.student, 'POST', `/api/quiz-sessions/${open.session_id}/cancel`, {});
+  assert.equal((await h.call(h.users.student, 'POST', `/api/quizzes/${quiz}/start`, {})).status, 409, 'a model in another programme also refuses the start');
 });

@@ -1151,3 +1151,15 @@ Change: the flow test now also records, for WebKit, any failed `/api/` request w
 
 T051 stays open until the failure is seen with those details or has not appeared in a further set of runs, and until real Safari and nginx have been tried.
 
+
+## Quiz with an unavailable 3D model (T050) — 7 December 2026
+
+Backend lint clean; `npm test` 72 of 72; `npm run test:integration` 146 passed, 0 failed, 11 skipped (MinIO only), 0 todo (the todo became a passing test).
+
+What changed: `startQuiz` now checks the model of every 3D question (`repository.findModelAccess`, same `canRead` rule as everywhere else). If a model is unpublished, deleted or in another programme, the start answers 409 with "This quiz has a 3D question whose model is not available right now. Ask your teacher to fix the quiz." and no session is created. The quiz list already shows API 4xx messages, so the frontend is unchanged. Choice made: block the start rather than skip the question, because skipping silently changes the score and the number of questions the student was told about.
+
+Test: `contentConsistency.integration.test.js` asserts the 409, the message, that no session row exists, that the quiz starts once the model is published, and that a model moved to another programme refuses the start again.
+
+Mutation checks (source restored): guard switched off, access check reduced to "model exists", and access check reduced to "published" (ignores programme) each fail the test.
+
+Not covered: a teacher previewing their own quiz (students only start quizzes), and a quiz already in progress when its model is unpublished (the open session keeps its snapshot).

@@ -105,6 +105,16 @@ async function startQuiz(input) {
             await repository.rollback(client);
             return ({ ...outcomeMeta, status: 400, kind: 'json', body: { message: 'This quiz has no questions' } });
         }
+        // A 3D question whose model was unpublished, moved to another programme or deleted cannot be answered, so the quiz is not
+        // started with it (NFR-25). The teacher fixes or removes the question; the message says so without naming the model.
+        const modelIds = [...new Set(questions.filter((q) => FORMATS.includes(q.format)).map((q) => Number(q.question_config?.model_id)).filter(Number.isInteger))];
+        if (modelIds.length) {
+            const readable = new Map((await repository.findModelAccess([modelIds], client)).rows.map((m) => [m.id, canRead(input.user, m)]));
+            if (modelIds.some((id) => !readable.get(id))) {
+                await repository.rollback(client);
+                return ({ ...outcomeMeta, status: 409, kind: 'json', body: { message: 'This quiz has a 3D question whose model is not available right now. Ask your teacher to fix the quiz.' } });
+            }
+        }
         // Snapshot ground truth into the immutable timed session. The student receives only
         // model_id, marker numbers and shuffled options, never the reference region/key.
         for (const question of questions) {
