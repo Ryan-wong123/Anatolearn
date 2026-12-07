@@ -14,7 +14,11 @@ const TABLES = ['models', 'videos', 'resources', 'quizzes', 'quiz_questions', 'a
 const counts = async () => Object.fromEntries(await Promise.all(TABLES.map(async (table) => [table, (await pool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n])));
 const stamp = `swd-${Date.now()}`;
 let h;
-after(async () => { await h?.stop(); await pool.end(); });
+after(async () => {
+  // By title, so a failed run does not leave content behind.
+  for (const table of ['models', 'videos', 'resources', 'quizzes']) await pool.query(`DELETE FROM ${table} WHERE title = $1`, [stamp]);
+  await h?.stop(); await pool.end();
+});
 
 test('a student gets 403 or 404 on every teacher-only and admin-only route and nothing changes', async () => {
   h = await harness(stamp, ['student']);

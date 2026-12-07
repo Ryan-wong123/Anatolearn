@@ -1033,3 +1033,17 @@ Backend lint clean; `npm test` 68 of 68 (adds `routeGuards.test.js`); `npm run t
 Mutation checks (each fails the relevant test): `authenticate` removed from a route; a route added before the gate; both guards removed from a delete route; `admin` allowed at registration; audit log opened to any user; download flag ignored; permission forced on; `authenticate` removed from the file route. One mutation survived by design: removing only `requireTeacher` from `DELETE /api/models/:id` still leaves the ownership guard refusing students, so that case is caught by `routeGuards.test.js` (guard mismatch with the contract) rather than by T010.
 
 Findings, not changed: (1) an administrator has no programme, so the content layer answers 404 for models, videos and resources: admins cannot view or download content, which may or may not be intended. (2) The download flag controls the download endpoint only: a signed-in student can still fetch the same file bytes of a published model through the viewer route, which the viewer needs. SC-005 ("a non-downloadable model is never delivered") therefore holds for downloads, not for viewing, and the flag is not copy protection. Both are owner decisions.
+
+## Quiz timer, content consistency and upload rejection (T018, T020, T021) — 7 December 2026
+
+Backend lint clean; `npm test` 68 of 68; `npm run test:integration` 131 passed, 0 failed, 9 skipped (MinIO), 1 todo.
+
+- **T018 `quizTimer.integration.test.js`:** the deadline is server-clock based. Resuming returns the same deadline and saved draft without the answer key, and another student cannot submit. A submit 5 s after the deadline is graded; a second submit is 409. A submit 15 s after is 409 and records no attempt; draft saves are refused (409) and the resumed session is 410. A session whose `session_expires_at` has passed is refused, and untimed quizzes have no deadline.
+- **T020 `contentConsistency.integration.test.js`:** deleting a label clears the video link and the video stays, and starting a quiz that uses the label is 409; deleting a model cascades its labels and keeps the video and question; unpublishing hides model and labels from students (404) with data intact, and republishing restores them; video unpublish/delete; a quiz with attempts cannot be deleted (409) while an unused one is deleted with its questions; deleting a teacher leaves the content with no owner.
+- **T021 `uploadRejection.integration.test.js`:** valid controls for every accepted format, then refusals (unsupported extension, .uasset message, bad GLB header, bad glTF JSON/version/external URIs, OBJ without faces, non-zip USDZ, zip bombs, path traversal, encrypted archives, bad captions, unexpected field, content/type mismatch, oversized files at 50 MB and 200 MB). Each refusal is 400 with a message, no new row and no new stored file.
+
+Mutation checks: each test fails when the matching rule is weakened (deadline grace, link clearing, publish filter, signature and archive checks).
+
+Runner change: `test:integration` now runs with `--test-concurrency=1`. These suites count rows, files and administrators in shared tables, so parallel files made them fail at random.
+
+Finding, not changed (owner decision): a quiz whose 3D question uses an unpublished model still starts (200). It is recorded as a `todo` test in `contentConsistency.integration.test.js`.
