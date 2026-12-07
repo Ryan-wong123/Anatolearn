@@ -1032,7 +1032,7 @@ Backend lint clean; `npm test` 68 of 68 (adds `routeGuards.test.js`); `npm run t
 
 Mutation checks (each fails the relevant test): `authenticate` removed from a route; a route added before the gate; both guards removed from a delete route; `admin` allowed at registration; audit log opened to any user; download flag ignored; permission forced on; `authenticate` removed from the file route. One mutation survived by design: removing only `requireTeacher` from `DELETE /api/models/:id` still leaves the ownership guard refusing students, so that case is caught by `routeGuards.test.js` (guard mismatch with the contract) rather than by T010.
 
-Findings, not changed: (1) an administrator has no programme, so the content layer answers 404 for models, videos and resources: admins cannot view or download content, which may or may not be intended. (2) The download flag controls the download endpoint only: a signed-in student can still fetch the same file bytes of a published model through the viewer route, which the viewer needs. SC-005 ("a non-downloadable model is never delivered") therefore holds for downloads, not for viewing, and the flag is not copy protection. Both are owner decisions.
+Findings, not changed: (1) an administrator has no programme, so the content layer answers 404 for models, videos and resources: admins cannot view or download programme-assigned content (corrected 7 December 2026: published content shared across programmes passes the read rule for an administrator, checked in T052), which may or may not be intended. (2) The download flag controls the download endpoint only: a signed-in student can still fetch the same file bytes of a published model through the viewer route, which the viewer needs. SC-005 ("a non-downloadable model is never delivered") therefore holds for downloads, not for viewing, and the flag is not copy protection. Both are owner decisions.
 
 ## Quiz timer, content consistency and upload rejection (T018, T020, T021) — 7 December 2026
 
@@ -1163,3 +1163,15 @@ Test: `contentConsistency.integration.test.js` asserts the 409, the message, tha
 Mutation checks (source restored): guard switched off, access check reduced to "model exists", and access check reduced to "published" (ignores programme) each fail the test.
 
 Not covered: a teacher previewing their own quiz (students only start quizzes), and a quiz already in progress when its model is unpublished (the open session keeps its snapshot).
+
+## Spec wording on the download flag and administrator access (T052) — 7 December 2026
+
+Backend lint clean; `npm test` 72 of 72; `npm run test:integration` 149 passed, 0 failed, 11 skipped (MinIO only), 0 todo (adds `contentAccessSemantics.integration.test.js`, 3 tests).
+
+Checked in code before writing the wording: the download flag is enforced by the download endpoint (403 for every role while off) and the viewer still streams the readable model, so "not downloadable" means no supported download of the original. For administrators, programme-assigned content answers 404 but published content shared across programmes (no programme) passes the read rule, so an administrator can fetch it by API; the earlier finding "admins cannot view content" was too broad and is corrected in the T010 section.
+
+Docs: spec Assumptions (two dated clarifications) and SC-005 reworded; `docs/api_endpoints.md` download section aligned. Requirement text FR-20, FR-ADM-1 and FR-ADM-2 is unchanged (it carries the PRD wording).
+
+Mutation checks (source restored): download flag ignored (fails two tests), administrator allowed to read everything, administrator allowed to read nothing (each fails the admin test).
+
+Owner question left open: should an administrator be refused shared content through the API too? No code was changed.

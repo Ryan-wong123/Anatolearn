@@ -483,3 +483,7 @@ Implements the decision above. `GET /api/assets/link` (`modules/assets`) authori
 ## Quiz start with an unavailable 3D model (T050) — 7 December 2026
 
 `POST /api/quizzes/:id/start` now refuses (409, clear message, no session) when a 3D question's model is unpublished, deleted or outside the student's programme, using the shared `canRead` rule. Sessions already started keep their snapshot. Test: `contentConsistency.integration.test.js`.
+
+## Download flag and administrator access, as built (T052) — 7 December 2026
+
+The spec now states what the code does: the per-model download flag governs the download endpoint (the original file); the viewer streams the readable model or its compressed copy to anyone allowed to read it. Administrators have no programme, so programme-assigned content answers 404 for them while published shared content passes the read rule (writes stay teacher-only). Pinned by `contentAccessSemantics.integration.test.js`. No application behaviour changed.
