@@ -1094,3 +1094,11 @@ Browser differences found:
 - Captions: see the T017 section (WebKit leaves the default caption track off).
 
 Not covered: real Safari on macOS and iOS (manual), Edge (it is Chromium), passkeys outside Chromium, and the 3D viewer's rendering quality in each engine (only that it loads, selects labels and shows no errors).
+
+## TypeScript strict mode (T034) — 7 December 2026
+
+Frontend `tsc -b` passes with zero errors; ESLint clean; `npm run build` succeeds; `npm run test:viewer` 35 of 35.
+
+Finding: the plan and research note R3 said `strict` was not enabled. It was in effect all along: TypeScript 6.0.3 turns `strict` on by default, and a deliberate `const x: string = null` failed `tsc -p tsconfig.app.json` with no flags. Running with `--strict` gave 0 errors over 618 source files, so no batches by folder were needed.
+
+Changes: `"strict": true` is now written out in `tsconfig.app.json` and `tsconfig.node.json`, so the setting no longer depends on the compiler default. Also enabled `noImplicitReturns` (0 errors) and `noImplicitOverride` (3 errors, fixed with `override` on `ErrorBoundary`'s `state`, `componentDidCatch` and `render`; behaviour unchanged). Checked and left off: `noUncheckedIndexedAccess` (43 errors) and `exactOptionalPropertyTypes` (33 errors); `useUnknownInCatchVariables` is already covered by `strict`. The backend is JavaScript and is not type checked.

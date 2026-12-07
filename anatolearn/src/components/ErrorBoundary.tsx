@@ -5,10 +5,10 @@ interface State { failed: boolean }
 
 // Last line of defence: a rendering bug shows a recoverable page instead of a blank screen.
 export default class ErrorBoundary extends Component<{ children: ReactNode; nested?: boolean }, State> {
-  state: State = { failed: false };
+  override state: State = { failed: false };
   static getDerivedStateFromError(): State { return { failed: true }; }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Unhandled UI error', error, info.componentStack); }
-  render() {
+  override componentDidCatch(error: Error, info: ErrorInfo) { console.error('Unhandled UI error', error, info.componentStack); }
+  override render() {
     if (!this.state.failed) return this.props.children;
     const Wrapper = this.props.nested ? 'div' : 'main';
     return (

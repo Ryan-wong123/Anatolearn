@@ -14,6 +14,9 @@
     "moduleDetection": "force",
     "noEmit": true,
 
+    /* Type checking: strict is written out so it does not depend on the compiler's default (TypeScript 6 enables it by default) */
+    "strict": true,
+
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,

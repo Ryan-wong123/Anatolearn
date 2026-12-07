@@ -130,7 +130,7 @@
 
 ## Phase 10: Quality and documentation (cross-cutting)
 
-- [ ] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3)
+- [x] T034 [P] [CC] Enable TypeScript `strict` (start with `strictNullChecks`) in `anatolearn/tsconfig.app.json`; fix errors by folder in reviewable batches; `tsc -b` must pass (constitution VI, research R3) Done: strict was already in effect (TypeScript 6 defaults it on) with zero errors, so no batches were needed; it is now written out in both tsconfig files, with `noImplicitReturns` and `noImplicitOverride`.
 - [ ] T035 [P] [CC] Route all file reads, writes and deletes through the storage adapter, including the multer temp-then-commit flow in `anatolearn/backend/src/middleware/uploads.js` and service-level `fs` calls (constitution IV, NFR-23, research R5)
 - [x] T036 [P] [CC] Add Firefox and WebKit projects and a four-programme parameter to `anatolearn/playwright.config.mjs`; run the core flows and record results; note real Safari remains manual (NFR-17, QG-1, SC-008, research R4) Done: Firefox and WebKit projects already existed in the QA config; added `QA_PROGRAMME` (1 to 4) there, and a self-contained cross-browser core-flow spec `anatolearn/tests/e2e/core-flows.spec.mjs` (four programmes and a teacher) that runs in all three engines with `E2E_BROWSER`. Real Safari stays manual.
 - [ ] T037 [CC] Reconcile `docs/Architecture.md` with the manifests (dependency versions, route and module counts); the PRD was amended for S3 and the performance targets on 2026-12-06 (research R6)
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (30 checked, 18 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (31 checked, 17 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.

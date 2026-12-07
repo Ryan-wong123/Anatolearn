@@ -17,7 +17,7 @@ AnatoLearn is a role-gated web platform for anatomy teaching: a React single-pag
 
 ## Technical Context
 
-**Language/Version**: TypeScript ~6.0 (frontend, `strict` not enabled), JavaScript on Node 22 (backend, CommonJS)
+**Language/Version**: TypeScript ~6.0 (frontend, `strict` on and written out in the tsconfig files), JavaScript on Node 22 (backend, CommonJS)
 
 **Primary Dependencies**: React 19, react-router-dom 7, Vite, Tailwind 4, Three.js 0.187 + three-mesh-bvh, lucide-react, @simplewebauthn/browser; Express 4, pg, multer 2, helmet, jsonwebtoken, redis, @aws-sdk/client-s3 (versions: `anatolearn/package.json`, `anatolearn/backend/package.json`)
 
@@ -46,7 +46,7 @@ AnatoLearn is a role-gated web platform for anatomy teaching: a React single-pag
 | III. Safe uploads and input | PASS (design), unverified | Size limits 200/200/50 MiB, format validation, zip guard, ClamAV scan, helmet, rate-limit store, gitleaks/CodeQL/Trivy in CI |
 | IV. Storage behind an abstraction | PARTIAL | `storage.js` adapter with local and S3 drivers exists; but multer config and some feature services still touch the local file system directly (Architecture.md section 12) |
 | V. Viewer lifecycle discipline | UNVERIFIED | Documented as implemented; no teardown evidence gathered in this session |
-| VI. Typed, layered code | PARTIAL | 0 explicit `any` in `src`; layered backend modules present; TypeScript `strict` is **not** enabled (tsconfig.app.json) |
+| VI. Typed, layered code | PASS (frontend) | 0 explicit `any` in `src`; layered backend modules present; TypeScript `strict` is on (the TypeScript 6 default, now explicit in tsconfig.app.json) and `tsc -b` passes; the backend is JavaScript |
 | VII. Verification before completion | PARTIAL | Lint now clean; frontend/backend unit tests pass; integration, browser and e2e suites not run in this session; no Chrome/Edge/Firefox/Safari or four-programme matrix |
 | VIII. Accessible, consistent UI | UNVERIFIED | axe checks exist in the browser suite; not run here |
 
@@ -99,7 +99,7 @@ Work packages map to the constitution and spec; `/speckit-tasks` turns them into
 - **WP2 Model optimisation for SC-006**: add an upload-time or offline optimisation step (mesh compression, texture compression) so a 50 MB source becomes a much smaller delivery file; keep the original for download (FR-19/FR-47).
 - **WP3 Capacity for SC-007** (NFR-8): scripted load test of the student journey at 1,000 concurrent users; size HPA limits, `DB_POOL_MAX`, PgBouncer or `max_connections`, Redis, and serve large files from object storage or a CDN instead of the API pods when `STORAGE_DRIVER=s3`.
 - **WP4 Verification gaps** (constitution VII, QG-1..QG-5): run integration, browser, e2e and axe suites; add Chrome/Edge/Firefox/Safari and four-programme coverage; viewer teardown evidence (SC-009); record in `docs/testing_log.md`.
-- **WP5 Code quality** (constitution VI): enable TypeScript `strict` incrementally; finish storage-adapter leakage (principle IV).
+- **WP5 Code quality** (constitution VI): TypeScript `strict` (done, T034); finish storage-adapter leakage (principle IV).
 - **WP6 Spec/code reconciliation**: `.uasset` is rejected at upload with an instruction to export to GLB first (FR-31, FR-47, NFR-18 say "where technically feasible"; record this as the accepted limit or plan support; see `docs/3d_model_tools.md`), embedded labels on download (FR-48), Architecture.md version and count drift, the S3 driver is built and S3 is now confirmed in scope (FR-50/51, FR-CS-1 to 4); remaining work is verifying it against a real bucket and the delivery path (WP1, WP3).
 
 ## Decision: S3 delivery path (T046) — 2026-12-06

@@ -22,7 +22,7 @@ Phase 0 output. Each entry gives a decision, rationale, alternatives and the **e
 
 ## R3. TypeScript strictness (constitution VI)
 
-- **Finding (read)**: `tsconfig.app.json` has `noUnusedLocals/Parameters` but not `strict`; 0 explicit `any` in `src`. **Decision**: enable `strict` in one pass on a branch and fix errors in batches by folder; **alternative**: enable individual flags (`strictNullChecks` first) to keep each change reviewable. Not yet attempted.
+- **Finding (read)**: `tsconfig.app.json` has `noUnusedLocals/Parameters` but not `strict`; 0 explicit `any` in `src`. **Decision**: enable `strict` in one pass on a branch and fix errors in batches by folder; **alternative**: enable individual flags (`strictNullChecks` first) to keep each change reviewable. **Result (7 December 2026, ran)**: the finding was wrong. TypeScript 6.0 turns `strict` on by default, so `tsc -b` already checked everything strictly with zero errors (a deliberate `const x: string = null` fails the build). No error batches were needed. `strict` is now written out in `tsconfig.app.json` and `tsconfig.node.json`, with `noImplicitReturns` and `noImplicitOverride` (3 `override` keywords added to `ErrorBoundary`). Still off, by choice: `noUncheckedIndexedAccess` (43 errors) and `exactOptionalPropertyTypes` (33 errors).
 
 ## R4. Browser and programme coverage (NFR-17, QG-1)
 
