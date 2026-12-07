@@ -54,6 +54,10 @@ const watchErrors = (page, browserName, info) => {
     if (browserName === 'webkit' && SPORADIC_WEBKIT.test(text.split(' @ ')[0])) info.annotations.push({ type: 'webkit-sporadic-fetch-failure', description: text });
     else errors.push(text);
   };
+  // If the sporadic WebKit failure happens, say what the engine reported for the request so the cause can be found.
+  if (browserName === 'webkit') page.on('requestfailed', (request) => {
+    if (request.url().includes('/api/')) info.annotations.push({ type: 'webkit-api-request-failed', description: `${request.method()} ${request.url()}: ${request.failure()?.errorText} at ${new Date().toISOString()}` });
+  });
   page.on('pageerror', (error) => record(error.message));
   page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) record(`${message.text()} @ ${message.location().url}`); });
   return errors;

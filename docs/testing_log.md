@@ -1140,3 +1140,14 @@ Mutation checks (doc restored each time): an old Tailwind version, a wrong modul
 `/speckit-converge` appended Phase 11 (T049 to T053) for work the code does not yet satisfy: label embedding in downloads (FR-48), a quiz with an unpublished model's 3D question (NFR-25), the WebKit `/api/programs` fetch failure (SC-008), spec wording on the download flag and administrator access (FR-20, FR-ADM-2), and a re-run once T039 to T045 and T049 to T052 close. No hooks are registered.
 
 T038 was run while T039 to T045 are still open, so it covers the current state only; T053 repeats it.
+
+## WebKit sporadic `/api/programs` failure (T051) — 7 December 2026
+
+Not reproduced, cause still unknown. Tried in WebKit (Playwright build): 7 runs of the five core flows (35 flows), 3 full suite runs (21 passed, 2 skipped each), and 3 probe sessions of 25 to 40 page loads each with idle gaps of 4.9, 5.0 and 5.1 seconds (the Node keep-alive default is 5 seconds), no gap, 150 ms and 400 ms between loads (navigating while a page is still loading). Every `/api/programs` request succeeded and no "access control checks" message appeared.
+
+Ruled out: a navigation that cancels an `/api/` fetch does not produce this message (it logs "Load request cancelled" for fonts and lazy chunks only), and an idle keep-alive connection did not fail at the 5 second boundary. CORS is not involved for same-origin GETs; the backend allows the e2e origin.
+
+Change: the flow test now also records, for WebKit, any failed `/api/` request with its method, URL, the engine's error text and the time (annotation `webkit-api-request-failed`), next to the existing `webkit-sporadic-fetch-failure` one, so the next occurrence explains itself. The tolerance for the one known message stays, because it was seen before and removing it could fail a run for a cause outside the app.
+
+T051 stays open until the failure is seen with those details or has not appeared in a further set of runs, and until real Safari and nginx have been tried.
+

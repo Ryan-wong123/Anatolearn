@@ -175,6 +175,6 @@ Added by `/speckit-converge` on 2026-12-07; `/speckit-analyze` found no constitu
 
 - [ ] T049 [US5] Decide with the owner whether labels are embedded in downloaded model files (glTF extras/names) or the limit stays documented; implement or record the decision in spec Assumptions per FR-48 (partial)
 - [ ] T050 [US4] Make a quiz that contains a 3D question for an unpublished or deleted model fail cleanly (hide the question or block the start with a clear message) and turn the `todo` in `contentConsistency.integration.test.js` into a passing test per NFR-25 (partial)
-- [ ] T051 [CC] Investigate the sporadic WebKit `/api/programs` fetch failure seen in the e2e suite, fix the cause or document it, and remove the annotation in `anatolearn/tests/e2e` per SC-008 (partial)
+- [ ] T051 [CC] (partial 2026-12-07: not reproduced in 35 flow runs and 3 full suites, diagnostics added to the flow test, see testing log; real Safari and nginx still to try) Investigate the sporadic WebKit `/api/programs` fetch failure seen in the e2e suite, fix the cause or document it, and remove the annotation in `anatolearn/tests/e2e` per SC-008 (partial)
 - [ ] T052 [CC] Clarify in spec FR-20/SC-005 that the download flag governs the download endpoint only (viewing the delivery copy stays allowed), and that administrators have no content access (FR-ADM-2), then align `docs/api_endpoints.md` per FR-20 (partial)
 - [ ] T053 [CC] Re-run `/speckit-analyze` and `/speckit-converge` after T039-T045 and T049-T052 close, and update this file's counts per T038 (missing)
