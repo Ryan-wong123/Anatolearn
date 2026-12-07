@@ -1066,3 +1066,15 @@ Mutation checks: the rule is enforced twice (`contentAccess` middleware and the 
 Mutation checks (each fails the matching test and the source was restored): context loss not forced, animation frame not cancelled, events not unbound, resize observer not disconnected (T012); hysteresis band set to 0, giving 17 side flips (T013); edit buttons shown to students, selection mark removed, video source broken, description hidden (T014); programme check removed from `canRead` (all five T015 tests), display filter ignored (the selector test).
 
 Notes: the Vite dev server has no favicon, so that one 404 is ignored in the console check. The specs must not close the shared database pool: all specs in a run use it.
+
+## Caption display in Chromium, Firefox and WebKit (T017) — 7 December 2026
+
+`captions.spec.mjs` passes in all three browsers (2 of 2 each): `npm run test:e2e -- captions`, and with `E2E_BROWSER=firefox` or `E2E_BROWSER=webkit` (new switch in `playwright.e2e.config.mjs`; the default is Chromium). The Playwright Firefox 157 and WebKit builds were downloaded for this after `cdn.playwright.dev` was allowed in the session's network settings; WebKit also needed its system libraries (`npx playwright install-deps webkit`).
+
+What is checked for a student on a video with a WebVTT file: the player has the native `controls`; the `<track>` is `captions`, English, labelled "English captions"; the caption file is fetched with status 200 and `text/vtt`; the track has both cues; with the video paused at 0.5 s the active cue is the first and at 2.2 s the second (these are the cues the native player draws). A video with no captions has no track. No page errors.
+
+Browser difference (expected behaviour, not a defect): Chromium and Firefox switch the default track on straight away. WebKit leaves it off (`disabled`) until it is chosen, because it follows the viewer's caption preference (in Safari "Automatic" shows captions only if the system setting asks for them); the track is offered in the controls, and when set to `showing`, as the caption menu does, the file loads and the cues work. The test sets that state for WebKit. Students on Safari therefore turn captions on from the player's CC menu unless their system captions setting is on.
+
+Mutation checks (the Chromium test fails, source restored): the `default` attribute removed; the track not rendered.
+
+Not covered: the pixels of the caption text drawn by each native player, and Safari on macOS (Playwright's WebKit is not Safari). Observation: WebKit logged "Importing a module script failed" from the Vite dev server around page loads; the tests were not affected and it was not investigated.

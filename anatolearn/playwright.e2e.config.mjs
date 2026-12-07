@@ -5,6 +5,8 @@ import { join } from 'node:path';
 // Self-contained browser tests: starts its own backend and Vite server, so it needs only a Postgres database
 // (DATABASE_URL, as for the backend tests) and a Chromium. It does not touch the Docker development app.
 // Set E2E_CHROMIUM_PATH to use a Chromium that is already installed.
+// E2E_BROWSER=firefox or webkit runs the specs in that browser instead (the default is Chromium).
+const browser = process.env.E2E_BROWSER || 'chromium';
 const BACKEND_PORT = 5055, FRONTEND_PORT = 5174;
 const databaseUrl = process.env.DATABASE_URL || 'postgres://anatolearn:password@localhost:5432/anatolearn';
 const jwtSecret = process.env.JWT_SECRET || 'e2e-only-secret-0123456789abcdef0123456789';
@@ -22,9 +24,9 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
+    launchOptions: browser === 'chromium' && process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [{ name: browser, use: { browserName: browser } }],
   webServer: [
     {
       command: 'node src/server.js',

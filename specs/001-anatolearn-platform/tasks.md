@@ -70,7 +70,7 @@
 
 - [x] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2, SC-005)
 - [x] T016 [P] [US3] Add an integration test that a download request for a model with `models.is_downloadable = false` (data-model.md `Model.is_downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16, SC-005) — done 2026-12-06; note the flag governs the download endpoint only, a signed-in reader of a published model can still fetch the same bytes through the viewer (see testing log)
-- [ ] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md`
+- [x] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md` Done in `anatolearn/tests/e2e/captions.spec.mjs` (run with `E2E_BROWSER=firefox` or `webkit` for the other browsers).
 
 ---
 
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (28 checked, 20 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (29 checked, 19 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
