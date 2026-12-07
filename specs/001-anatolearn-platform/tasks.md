@@ -56,9 +56,9 @@
 
 **Independent Test**: quickstart section 4 step 2; viewer lifecycle check from quickstart section 5.
 
-- [ ] T012 [P] [US2] Add a Playwright test that opens and closes the viewer 50 times and asserts renderer, canvas and listener counts do not grow (`anatolearn/tests/browser/viewer-lifecycle.spec.mjs`; SC-009, QG-4, constitution V)
-- [ ] T013 [P] [US2] Add a browser test for study-mode label sides staying stable while the camera settles, covering the render-time update in `anatolearn/src/components/viewer/StudyModeControls.tsx` (not covered by any automated test today)
-- [ ] T014 [US2] Verify label select, description, highlight and linked-video play for both roles and record console errors (FR-8 to FR-13, QG-4)
+- [x] T012 [P] [US2] Add a Playwright test that opens and closes the viewer 50 times and asserts renderer, canvas and listener counts do not grow (`anatolearn/tests/e2e/viewer-lifecycle.spec.mjs`, in the self-contained `e2e` suite rather than the QA suite; SC-009, QG-4, constitution V)
+- [x] T013 [P] [US2] Add a browser test for study-mode label sides staying stable while the camera settles, covering the render-time update in `anatolearn/src/components/viewer/StudyModeControls.tsx` (not covered by any automated test today) Done in `anatolearn/tests/e2e/study-mode-labels.spec.mjs`.
+- [x] T014 [US2] Verify label select, description, highlight and linked-video play for both roles and record console errors (FR-8 to FR-13, QG-4) Done in `anatolearn/tests/e2e/viewer-labels.spec.mjs`.
 
 ---
 
@@ -68,7 +68,7 @@
 
 **Independent Test**: quickstart section 4 step 3; programme-matrix tests below.
 
-- [ ] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2, SC-005)
+- [x] T015 [P] [US3] Add a browser test that a student in each of PT, OT, Radiography and Nursing sees only their programme's published materials plus shared ones, and that changing the display filter grants no access (`anatolearn/tests/e2e/programme-access.spec.mjs`; FR-24, FR-49b/c, FR-AC-2, SC-005)
 - [x] T016 [P] [US3] Add an integration test that a download request for a model with `models.is_downloadable = false` (data-model.md `Model.is_downloadable`) is refused for every role and succeeds when enabled (`anatolearn/backend/tests/downloadPermission.integration.test.js`; FR-19/20/46, NFR-16, SC-005) — done 2026-12-06; note the flag governs the download endpoint only, a signed-in reader of a published model can still fetch the same bytes through the viewer (see testing log)
 - [ ] T017 [US3] Verify caption display through native player controls in Chromium, Firefox and WebKit (FR-35a, NFR-9a); record in `docs/testing_log.md`
 
@@ -167,4 +167,4 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 48 tasks (24 checked, 24 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
+- Task counts: 48 tasks (28 checked, 20 open); T038 is intentionally last although T039-T048 sit before it in the file. Each user story phase has at least one verification task.
