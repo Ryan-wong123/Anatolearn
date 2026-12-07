@@ -1014,3 +1014,9 @@ Backend lint clean, `npm test` 64 of 64, `test:integration` 105 passed (9 skippe
 CSP check: a page served with the nginx policy's `script-src 'self'` could not start the Meshopt decoder (WebAssembly compile blocked); with `'wasm-unsafe-eval'` it worked. nginx itself was not run, so the edited `ops/nginx.conf` line is untested as nginx config.
 
 Not verified: real anatomy models (all fixtures are generated spheres; no texture compression, so texture-heavy models may gain little), the quiz 3D question in a browser (same loader code, no browser test), annotations and region feedback on a delivery copy in a browser (only the mesh order, triangle counts and bounds are checked), loading time improvement (T030 measures it), Safari/Firefox.
+
+## T029 follow-up: browser tests for labels and the quiz 3D question — 6 December 2026
+
+`npm run test:e2e:delivery` now has 4 browser tests, all passing in Chromium on local storage. Added: (1) a teacher places a label by clicking the model (a two-mesh model with only the original), the model then gains a compressed copy, and after reload the page loads the copy, the saved label is not rewritten, and clicking the same pixel opens the label's details (the description text is absent until clicked, so the check depends on the click); (2) a student starts a quiz with an annotation-matching 3D question and the question loads the copy, not the original. Mutation checks: clicking a different pixel fails (1); making the quiz question ignore the copy fails (2). Fixing the test's own mistakes along the way: the response filter matched the link-lookup request, and a failed run left a quiz behind (cleanup now runs in `afterAll`).
+
+Still not verified: region and highlight annotations (projected masks) on a copy in a browser, a quiz question answered and graded on a copy, real anatomy models, Firefox and Safari.

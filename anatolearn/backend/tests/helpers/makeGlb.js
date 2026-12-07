@@ -17,7 +17,7 @@ async function makeGlb(segments = 200, meshCount = 1) {
   // Several separate meshes with identical content: the optimiser merges duplicates, but the viewer must still see them all.
   for (let m = 0; m < meshCount; m += 1) {
     const mesh = doc.createMesh().addPrimitive(doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(nor))).setIndices(acc('SCALAR', new Uint32Array(idx))));
-    scene.addChild(doc.createNode().setMesh(mesh).setTranslation([m * 3, 0, 0]));
+    scene.addChild(doc.createNode().setMesh(mesh).setTranslation([m * 1.2, 0, 0]));
   }
   return Buffer.from(await new NodeIO().writeBinary(doc));
 }
