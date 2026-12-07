@@ -296,7 +296,7 @@ Production must serve the SPA/build plus the same-origin authenticated API/asset
 
 ## 13. Verification and remaining limits
 
-Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 161 database-backed integration tests (11 need MinIO) and 23 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
+Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 161 database-backed integration tests (11 need MinIO) and 24 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
 
 The Viewer route is lazy-loaded: the current build separates a 331.79 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
 
@@ -495,3 +495,7 @@ The spec now states what the code does: the per-model download flag governs the 
 ## Second analyze and converge pass — 7 December 2026
 
 Re-run after T049 to T052 (task T053): no constitution conflicts and no stale statements; one new task, T054, for an end-to-end test of the SC-004 teacher journey. The remaining open tasks need Docker, a GPU, a staging deployment or an owner decision. No application behaviour changed.
+
+## Teacher journey test (T054) — 7 December 2026
+
+`tests/e2e/teacher-journey.spec.mjs` runs the SC-004 journey in a browser (upload a model, place a label, upload and link a video, publish, then a student finds and plays it), in the self-contained e2e suite in all three engines. No application behaviour changed.

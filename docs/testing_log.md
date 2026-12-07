@@ -1195,3 +1195,13 @@ Read-only `/speckit-analyze` over spec, plan, tasks, data model and constitution
 `/speckit-converge` appended T054: no end-to-end test covers SC-004 (a teacher uploads a model, places a label, links a video and publishes in one session through the interface; today only the API and the viewer-label flow are tested). Everything else the code does not yet meet is already an open task: T004 (Docker QA suite), T022 (`.uasset` decision), T030 to T033 (GPU and staging measurements), T039 (backup restore), T040 to T045, T051 (WebKit failure, not reproduced).
 
 T053 was run while T039 to T045 and T051 are still open, so it covers the current state; run it again when they close. Totals: 54 tasks, 39 checked, 15 open.
+
+## Teacher journey end to end (T054) — 7 December 2026
+
+`tests/e2e/teacher-journey.spec.mjs` (1 test, SC-004, FR-30, FR-35, FR-36, FR-37, FR-40, FR-44) passes in Chromium, Firefox (headed under xvfb) and WebKit; the full self-contained Chromium suite is 24 of 24; lint clean. No application code changed.
+
+The flow, all through the interface with two browser sessions: a teacher uploads a GLB (it starts unpublished), places a label in the viewer, uploads a video, links it to the label in the video editor, and publishes the video and the model. Before publishing, the student does not see the model in the gallery or the video in the list, and the model's API answers 404 for them. After publishing, the student finds the model, selects the label, reads its description, opens the linked video from the label and plays it. Console and page errors from both sessions must be none. The test creates its own users and removes its model, video and files afterwards.
+
+Mutation checks (source restored): the video's link left out of the save request fails the test; the student read rule ignoring publication fails the "unpublished: the student cannot open it" step. Turning off only the gallery's published-only filter does not fail it, because the server filters the list too (two layers). The first version of the "not visible before publishing" check passed vacuously (it ran before the list had loaded); it now waits for the page to settle and also asks the API.
+
+Not covered: the 60 second one-session time in SC-004 is not timed (the flow takes about 12 seconds in the test, with a small model and clip); adding a quiz to the journey; labels placed by drawing a highlight region.
