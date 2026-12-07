@@ -1261,3 +1261,21 @@ Not covered: files downloaded from Sketchfab itself (no network use, shapes only
 - **`ops/backup/backup.sh` (the CronJob and Compose backup loop) and `ops/restore-test.sh`:** run with `BACKUP_ONCE=true` and a stand-in `aws` command that copies to a local folder. A dump was written under `backups/db-<timestamp>.dump`, the restore test downloaded the newest one, restored it into a throwaway database and printed the row counts, then dropped the database. With no backups it prints "No backups found"; with a missing database the backup logs `backup failed` and writes no `last-backup-ok` marker.
 
 Not verified: the real S3 upload and download (instance role, region, hop limit, lifecycle rule), the PowerShell wrapper (stopping and restarting the backend around the snapshot), the Compose `operations` and `backup` containers, the Kubernetes CronJob, and restore time against SC-010 and NFR-15. `restore-test.sh` exits 0 even when `backup.sh` has logged a failure earlier, so a failed backup is only visible through the missing marker file and the container health check. Run `./ops/Backup.ps1 -VerifyRestore` and the `restore-test.sh` command in docs/Deployment.md section 13 on the staging host to close T039.
+
+## 3D interaction smoothness (T043, partial) — 7 December 2026
+
+New `tests/performance/viewer-interaction.spec.mjs`, run by `npm run test:perf` with the model load-time benchmark; it reports and fails only with `PERF_ENFORCE=1`. It samples every animation-frame interval while a student idles, orbits, zooms, pans and selects labels on the synthetic 50 MB model (about 2.1 million vertices, not indexed). Rig: software-rendered Chromium (SwiftShader), 1280 x 900, one 4-CPU machine also running PostgreSQL and the servers. Page errors during the run fail the test.
+
+| Gesture | 50 MB: fps | median / 95th percentile / longest frame (ms) | 1 MB control: fps |
+|---|---|---|---|
+| idle | 16.5 | 66.6 / 66.7 / 66.7 | 60 |
+| orbit | 16.3 | 66.6 / 66.8 / 83.4 | 60 |
+| zoom | 14.8 | 66.7 / 83.4 / 116.7 | 60 |
+| pan | 16.1 | 66.6 / 66.8 / 100 | 60 |
+| label selection | 15.2 | 66.7 / 83.3 / 100 | 59.5 (longest frame 33 ms) |
+
+Reading: with a 1 MB model the rig holds 60 fps in every gesture, so the roughly 15 fps with the 50 MB model comes from drawing that model in software, not from the rig or the test. Gestures cost almost nothing over idle: the viewer redraws continuously (idle is as slow as an orbit), so frame time is set by drawing the model, not by the interaction. Longest frames were 83 to 117 ms, no stalls over a quarter of a second. These numbers describe software rendering only and say little about a lab PC with a GPU.
+
+Checks: enforce mode with the 30 fps floor fails (orbit 16.3), and with a floor of 5 it passes. Lint clean.
+
+Left open: the run on a machine with a GPU (the number NFR-6 and SC-006 are about); the owner's definition of smooth (a frame-rate floor and the hardware it applies to); real anatomy models, which are usually indexed and far lighter than this synthetic one; whether the viewer should draw only when something changes (it redraws every frame while idle, which costs battery on laptops and phones). The last is a design question for the owner and the code is unchanged.

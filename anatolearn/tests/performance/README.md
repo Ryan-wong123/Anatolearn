@@ -1,6 +1,6 @@
 # Performance benchmarks
 
-Two benchmarks back the spec's performance criteria (`specs/001-anatolearn-platform/spec.md`, SC-006 and SC-007). Both report; neither is part of CI. Record results in `docs/testing_log.md`.
+Three benchmarks back the spec's performance criteria (`specs/001-anatolearn-platform/spec.md`, SC-006, SC-007 and NFR-6). All report; none is part of CI. Record results in `docs/testing_log.md`.
 
 ## Model load time (SC-006): `npm run test:perf`
 
@@ -9,6 +9,10 @@ Starts its own backend and Vite server (ports 5056 and 5175, own temp teaching-f
 Needs `DATABASE_URL` (migrated PostgreSQL) and a Chromium (`E2E_CHROMIUM_PATH` to use an installed one). Settings: `PERF_MODEL_MB` (default 50), `PERF_NETWORK_MBPS` and `PERF_LATENCY_MS` (throttle through Chromium; default none, so localhost), `PERF_MAX_MS` (default 1000), `PERF_ENFORCE=1` (fail when the first visit exceeds the target).
 
 Caveats: the browser may render in software (no GPU), which adds to the measured time; the generated model is synthetic geometry, not a real anatomy model; the network the target applies to is not yet defined.
+
+## Viewer interaction smoothness (NFR-6): `npm run test:perf` (`viewer-interaction.spec.mjs`)
+
+Same rig as the load-time benchmark. Opens a 50 MB model with two labels as a student, then records every animation-frame interval (a page-wide `requestAnimationFrame` sampler) during an idle period, an orbit drag, a wheel zoom, a right-button pan and three label selections. Writes `test-results/performance/viewer-interaction.json` with, per gesture, frames, frames per second, median and 95th-percentile frame time and the longest frame, plus the WebGL renderer name and whether it is software. Settings: `PERF_MODEL_MB` (default 50), `PERF_GESTURE_MS` (default 2000), `PERF_FPS_FLOOR` (default 30), `PERF_ENFORCE=1` (fail when a gesture is below the floor). "Smooth" is not yet defined with the owner, so the floor is a placeholder and by default the test only reports. Run it with `PERF_MODEL_MB=1` as a control: a rig that holds 60 fps on a small model but not on the large one is limited by the model, not by the machine.
 
 ## Student journey load (SC-007): `npm run test:load`
 
