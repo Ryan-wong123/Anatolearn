@@ -1,5 +1,4 @@
 const repository = require('./assets.repository');
-const path = require('path');
 const { canRead } = require('../../access');
 const storage = require('../../storage');
 const { linkTtlSeconds, canPresign } = require('../../assetLinks');
@@ -33,10 +32,9 @@ async function getTeachingAsset(input) {
             outcomeMeta.headers['Content-Disposition'] = 'attachment';
         return ({ ...outcomeMeta, status: 200, kind: 'object', assetPath, conditional: { ifNoneMatch: input.headers?.['if-none-match'], ifModifiedSince: input.headers?.['if-modified-since'] } });
     }
-    const root = path.resolve(storage.ROOT);
-    const absolute = path.resolve(root, '.' + assetPath);
-    if (!absolute.startsWith(root + path.sep))
-        return ({ ...outcomeMeta, status: 400, kind: 'json', body: { message: 'Invalid asset path' } });
+    let absolute;
+    try { absolute = storage.resolveAsset(assetPath); }
+    catch { return ({ ...outcomeMeta, status: 400, kind: 'json', body: { message: 'Invalid asset path' } }); }
     (outcomeMeta.headers['Cache-Control'] = REVALIDATE);
     (outcomeMeta.headers['X-Content-Type-Options'] = 'nosniff');
     if (/\.(docx?|usdz)$/i.test(absolute))

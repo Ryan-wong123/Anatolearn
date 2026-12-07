@@ -1110,3 +1110,15 @@ Changes: `"strict": true` is now written out in `tsconfig.app.json` and `tsconfi
 Mutation checks (each fails a test, source restored): download served from the delivery copy; export open to students; CSV formula escaping removed.
 
 Result: FR-48 is met for the metadata a file already carries; embedding the app's labels in the downloaded file is not built and is recorded as an owner decision in `docs/3d_model_tools.md`. Not tested: USDZ and glTF-with-companions downloads (the same stored-original code path), S3 storage (the download streams the same object).
+
+## Storage adapter boundary (T035) — 7 December 2026
+
+Backend lint clean; `npm test` 72 of 72 (adds `storageBoundary.test.js`); `npm run test:integration` 142 passed, 0 failed, 9 skipped (MinIO), 1 todo (the owner-decision quiz test); the new `uploadStaging.integration.test.js` is skipped there. With STORAGE_DRIVER=s3 against MinIO (built from source, bucket `t035`): `s3.minio.integration.test.js` 9 of 9, `modelDelivery` 2 of 2, `uploadRejection` 6 of 6, `modelDownloadMetadata` 4 of 4, `uploadStaging` 2 of 2.
+
+What changed: the adapter already had stage-then-commit (`persist`), so the remaining direct file-system code was small. `storage.js` gains `stagingStorage(where, name)` (multer's disk storage with the staging folder under the upload root) and `discardUpload(file)`. `middleware/uploads.js` and the model and resource services no longer import `fs`; `assets.service.js` uses `storage.resolveAsset` for its local path check instead of its own copy. Behaviour is unchanged. `zipGuard.js` and `scan.js` still read the staged file while it is validated and scanned, and `migrate.js` reads SQL files; they do not store or serve teaching assets.
+
+Guards: `storageBoundary.test.js` reads the source and fails if a file outside that short allow-list uses `fs`, `resolveAsset` or the storage roots, or if an allow-list entry has gone stale. `uploadStaging.integration.test.js` (S3 mode only) checks the staging folder is identical before and after accepted, refused and failed uploads and that nothing is kept on local disk.
+
+Mutation checks (source restored): `fs` added to a service, `storage.ROOT` used in a service, `fs` put back in `uploads.js` (all fail the boundary test); staged file kept after the S3 copy and the failed-request cleanup removed (both fail the staging test). Removing only the validation-failure discard in the model service is not caught by itself, because `cleanupFailedUpload` removes the file for any failed request too; removing both is caught. That first staged-file mutation passed every existing test, which is why the staging test was added.
+
+Not covered: a real S3 bucket (MinIO only), ClamAV on S3 uploads, and the video upload route in S3 mode (it uses the same staging and discard code; the staging test exercises models and resources).

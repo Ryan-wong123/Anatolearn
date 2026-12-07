@@ -39,6 +39,22 @@ async function persist(file, folder) {
   await fs.unlink(file.path).catch(() => {});
   return assetPath;
 }
+// Staging for uploads (multer): a request's files are written to a staging folder first, validated, then committed with persist().
+// `where(file)` gives the folder under the upload root and `name(file)` the file name. Local storage stages straight into the
+// final folder (persist keeps the file where it is); S3 stages in the temp directory and persist copies the file across.
+function stagingStorage(where, name) {
+  return require('multer').diskStorage({
+    destination: (req, file, cb) => {
+      const target = path.join(UPLOAD_ROOT, where(file));
+      fs.mkdir(target, { recursive: true }).then(() => cb(null, target)).catch((err) => cb(err, target));
+    },
+    filename: (req, file, cb) => cb(null, name(file)),
+  });
+}
+// Removes a staged upload that was refused or failed. Never throws.
+async function discardUpload(file) {
+  if (file?.path) await fs.unlink(file.path).catch(() => {});
+}
 // Every stored file under one of the upload folders (models, videos, captions, resources, thumbnails), local or S3:
 // [{ path: '/resources/resource-<uuid>.pdf', size, modified (ms) }]. Symbolic links are ignored.
 async function listAssets(folder) {
@@ -203,4 +219,4 @@ async function validateCaptions(file) {
   if (text.includes('\u0000') || !/^WEBVTT(?:[ \t]|\r?\n|$)/.test(text))
     throw Object.assign(new Error('Caption file must be a UTF-8 WebVTT (.vtt) file starting with WEBVTT'),{status:400});
 }
-module.exports={listAssets,statAsset,ROOT,UPLOAD_ROOT,REMOTE,persist,writeAsset,removeAsset,sendObject,presignGet,resolveAsset,readAsset,validateModel,referencesAsset,validateResource,validateVideo,validateCaptions};
+module.exports={stagingStorage,discardUpload,listAssets,statAsset,ROOT,UPLOAD_ROOT,REMOTE,persist,writeAsset,removeAsset,sendObject,presignGet,resolveAsset,readAsset,validateModel,referencesAsset,validateResource,validateVideo,validateCaptions};

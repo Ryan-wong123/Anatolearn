@@ -30,7 +30,7 @@ Phase 0 output. Each entry gives a decision, rationale, alternatives and the **e
 
 ## R5. Storage abstraction leakage (constitution IV)
 
-- **Finding (read)**: `storage.js` has local and S3 drivers, but `middleware/uploads.js` (multer disk storage) and services still call local file-system paths. **Decision**: route reads/writes/deletes through the adapter and keep multer writing to a temp area before the adapter commits. **Alternative**: leave local-only paths for development and document it (rejected: violates NFR-23 intent).
+- **Finding (read)**: `storage.js` has local and S3 drivers, but `middleware/uploads.js` (multer disk storage) and services still call local file-system paths. **Decision**: route reads/writes/deletes through the adapter and keep multer writing to a temp area before the adapter commits. **Alternative**: leave local-only paths for development and document it (rejected: violates NFR-23 intent). **Result (7 December 2026, ran)**: the adapter already staged and committed uploads (`persist`), so what leaked was small: multer's folder set-up and the staged-file unlinks in `uploads.js`, the model and resource services, and a duplicate path check in the asset service. These now use `storage.stagingStorage`, `storage.discardUpload` and `storage.resolveAsset`.
 
 ## R6. Requirement/code mismatches to reconcile
 

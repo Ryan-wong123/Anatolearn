@@ -1,5 +1,4 @@
 const repository = require('./models.repository');
-const fs = require('fs/promises');
 const path = require('path');
 const { canDownload } = require('../../access');
 const storage = require('../../storage');
@@ -42,8 +41,7 @@ async function uploadModel(input) {
             await storage.validateModel(input.file);
         }
         catch (error) {
-            // eslint-disable-next-line security/detect-non-literal-fs-filename -- multer's own temp file, named by randomUUID()
-            await fs.unlink(input.file.path).catch(() => { });
+            await storage.discardUpload(input.file);
             throw error;
         }
         const { title, description, program_id, body_system, body_part } = input.body;
