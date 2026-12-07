@@ -4,7 +4,7 @@ Implementation reference, updated 22 October 2026. Paths are relative to `anatol
 
 ## 1. System overview
 
-AnatoLearn combines a React learning/authoring interface, an Express API, PostgreSQL metadata, and locally stored teaching files. Students explore annotated models, watch videos, take assessments and open programme-specific resources. Teachers manage publication, programme assignment, download permissions, annotations, question banks and grading.
+AnatoLearn combines a React learning/authoring interface, an Express API, PostgreSQL metadata, Redis read caching, and teaching files held in local storage or Amazon S3. Students explore annotated models, watch videos, take assessments and open programme-specific resources. Teachers manage publication, programme assignment, download permissions, annotations, question banks and grading.
 
 ```mermaid
 flowchart TB
@@ -34,7 +34,7 @@ flowchart TB
     Controller["feature.controller.js + http/controller.js<br/>Plain inputs/results, cookies, exports and streams"]
     Services["feature.service.js<br/>Validation, business rules and transactions"]
     Repositories["feature.repository.js<br/>Parameterized SQL"]
-    Storage["storage.js + filesystem utilities<br/>Validation, safe paths and file operations"]
+    Storage["storage.js adapter (local or S3)<br/>Validation, staging, safe paths, presigned links and file operations"]
     Maintenance["maintenance.js<br/>Session expiry and retention"]
     Pool["db.js<br/>pg.Pool"]
 
@@ -59,14 +59,14 @@ flowchart TB
 
   Proxy --> ExpressApp
   Database[("PostgreSQL 16<br/>Accounts, sessions, content and assessments")]
-  Files[("Local files under PUBLIC_DIR<br/>Models, videos, resources, thumbnails and captions")]
+  Files[("Teaching files: local PUBLIC_DIR or Amazon S3<br/>Models, delivery copies, videos, resources, thumbnails and captions")]
   Pool --> Database
   Storage --> Files
   Uploads --> Files
   Controller -->|"Authenticated file streaming"| Files
 ```
 
-Arrows show calls and dependencies; responses return through the HTTP adapter and proxy. Feature modules cover auth, publicCatalog, catalog, models, annotations, videos, quizzes, assessments, questions, questionBank, resources, favorites and assets. Authentication and role/content guards apply according to each route; public auth/health/programme endpoints register before the global API gate. The assets service checks ownership and access before the adapter streams a file. Services manage transaction lifetimes and pass the same connection to transactional repository methods. Section 20 describes these boundaries in detail.
+Arrows show calls and dependencies; responses return through the HTTP adapter and proxy. Feature modules (20 directories under `backend/src/modules`) cover annotations, announcements, assessments, assets, auth, catalog, dashboard, favorites, models, ownership, passkeys, profile, publicCatalog, questionBank, questions, quizzes, resources, search, users and videos. Authentication and role/content guards apply according to each route; public auth/health/programme endpoints register before the global API gate. The assets service checks ownership and access before the adapter streams a file. Services manage transaction lifetimes and pass the same connection to transactional repository methods. Section 20 describes these boundaries in detail.
 
 There is no public static teaching-file middleware. Vite's public directory is disabled so a production build does not copy uploaded files into its output; development filesystem deny rules also block alternate `/public` and `/@fs` paths to teaching files/backend configuration.
 
@@ -74,17 +74,23 @@ There is no public static teaching-file middleware. Vite's public directory is d
 
 | Area | Manifest/configuration |
 |---|---|
-| UI | React / React DOM ^19.2.6, TypeScript ~6.0.2 |
-| Navigation | react-router-dom ^7.17.0, BrowserRouter |
-| Build | Vite ^8.0.12, React plugin ^6.0.1 |
-| Styling | Tailwind ^3.4.19, PostCSS/Autoprefixer, Google Fonts |
-| Rendering | Three.js ^0.184.0; OrbitControls, GLTFLoader, OBJLoader, USDLoader, DecalGeometry |
-| Icons | lucide-react ^1.18.0; some SVG drawing/legacy icons remain |
-| Backend | Node 22 containers, Express ^4.21.2, cors, dotenv |
-| Authentication | jsonwebtoken ^9.0.2, bcryptjs ^2.4.3 |
-| Persistence | PostgreSQL 16, pg ^8.13.1, Multer ^2.2.0, local files |
+| UI | react / react-dom ^19.3.1, TypeScript ~6.0.2 (`strict` on, written out in both tsconfig files) |
+| Navigation | react-router-dom ^7.18.5, BrowserRouter |
+| Build | vite ^8.0.12, @vitejs/plugin-react ^6.2.1 |
+| Styling | tailwindcss ^4.3.3 through @tailwindcss/vite ^4.3.4 (no PostCSS step), Google Fonts |
+| Rendering | three ^0.187.0 and three-mesh-bvh ^0.9.18; OrbitControls, GLTFLoader (with the Meshopt decoder), OBJLoader, USDLoader, DecalGeometry |
+| Icons | lucide-react ^1.67.0; some SVG drawing/legacy icons remain |
+| Account security (browser) | @simplewebauthn/browser ^14.0.0, qrcode ^1.5.4 |
+| Backend | Node 22 containers, express ^4.21.2, cors ^2.8.5, dotenv ^16.4.7, helmet ^8.3.0, express-rate-limit ^8.7.3 |
+| Authentication | jsonwebtoken ^9.0.2, bcryptjs ^2.4.3, @simplewebauthn/server ^14.0.3 |
+| Persistence | PostgreSQL 16, pg ^8.23.1, redis ^6.3.1 (read cache and shared rate limits), multer ^2.2.0 |
+| File storage | local files or Amazon S3 through @aws-sdk/client-s3 ^3.1161.0 and @aws-sdk/s3-request-presigner ^3.1185.0 |
+| Model optimisation | @gltf-transform/core, @gltf-transform/extensions and @gltf-transform/functions ^4.5.1, meshoptimizer ^1.3.0 |
+| Tests | @playwright/test ^1.64.1, @axe-core/playwright ^4.14.0, node:test; ESLint ^10.14.0 with typescript-eslint ^8.72.1 and eslint-plugin-security ^4.2.1 |
 
-Versions are declared dependency ranges. `npm run build` runs TypeScript then Vite; `npm run lint` runs ESLint. Frontend tests are `test:viewer` and `test:models`; backend scripts are `test` and `test:integration`. TypeScript uses ES2023, bundler resolution and no emit; strict mode is not enabled.
+Versions are declared dependency ranges and are checked against the manifests by `backend/tests/docsManifest.test.js`. `npm run build` runs `tsc -b` then Vite; `npm run lint` runs ESLint. Frontend tests are `test:viewer` and `test:models`; end-to-end suites are `test:e2e`, `test:e2e:delivery`, `test:e2e:s3` and the Docker-based `test:browser`. Backend scripts are `test`, `test:integration` and `test:cache`. TypeScript uses ES2023, bundler resolution and no emit.
+
+**Counts (7 December 2026, read from the code):** 20 backend feature modules; 109 routes registered on the Express app, 8 of them public (the rest sit behind the `/api` gate; contract in `specs/001-anatolearn-platform/contracts/api-routes.md`); 27 migration files in `backend/sql` (numbers 001 to 026; two files share the number 023, applied in file-name order); 22 tables; 16 pages, 20 top-level components plus the account, content, dashboard, quiz and viewer folders, 2 hooks.
 
 ## 3. Source responsibilities
 
@@ -111,11 +117,15 @@ Versions are declared dependency ranges. `npm run build` runs TypeScript then Vi
 | backend/src/http/controller.js | request-to-input and result-to-response adapter, cookies, exports and file streams |
 | backend/src/middleware/ | shared role gates, direct content/attempt authorization and Multer upload/cleanup |
 | backend/src/assessments.js / quizQuestions.js / questionBank.js | compatibility exports for existing tests/tools; implementation lives in feature modules |
-| backend/src/storage.js | local root/path resolution, model/resource validation and glTF reference checks |
+| backend/src/storage.js | the storage adapter: local and S3 drivers, upload staging and commit, safe paths, presigned links, model/resource/video validation and glTF reference checks |
+| backend/src/cache.js / rateLimitStore.js | Redis read cache with PostgreSQL version keys; shared rate-limit counters |
+| backend/src/assetLinks.js / assetCleanup.js / quota.js | presigned-link policy, orphan file sweep, per-teacher storage quota |
+| backend/src/modelOptimizer.js / modules/models/models.delivery.js | compressed viewing copy of uploaded GLBs |
+| backend/src/mfa.js / passkeys.js / passwords.js / sessionPolicy.js | second factor, passkeys, password rules, session lifetimes |
 | backend/src/db.js | dotenv configuration and pg.Pool |
-| backend/sql/001..009 | initialization, seed data and additive schema changes |
-| backend/tests/ | policy/integration tests and disposable browser-fixture tooling |
-| tests/ | focused viewer-helper and model-parser regressions |
+| backend/sql/001..026 | initialization, seed data and additive schema changes (27 files; see section 11) |
+| backend/tests/ | unit, policy and integration tests, helpers (API harness, route inventory, GLB maker) and disposable browser-fixture tooling |
+| tests/ | focused viewer-helper and model-parser regressions, plus `e2e`, `e2e-delivery`, `e2e-s3`, `browser` and `performance` suites |
 | docs/ | setup, API, database, storage, formats and verification records |
 
 Provider components are separate from context/hook definitions so development hot reload does not replace a context while retaining consumers of the old object. These files share one context per concern. Pages consume contexts and the API client; they do not import other pages.
@@ -245,10 +255,17 @@ The teacher-only question bank stores independent MCQ/open-ended questions with 
 | resources | pdf/document/image/link, path or URL, publication/programme |
 | downloads | best-effort authenticated model-download audit |
 | favorites | unique user/type/item reference, cleaned by content-deletion triggers |
+| announcements | programme-targeted notices with expiry |
+| audit_log, user_activity | account and security events; recent-activity feed |
+| passkeys, webauthn_challenges | registered WebAuthn credentials and short-lived challenges; MFA columns live on users |
+| cache_versions | one UUID per cache group, bumped by triggers (migration 023) |
+| schema_migrations | which migration files have been applied |
+
+The models table also holds the compressed viewing copy (`delivery_path`, `delivery_size`, `delivery_format`, migration 026) and file sizes. Tables: 22.
 
 Shared types remain in src/types/anatomy.ts and are re-exported by components/viewer/types.ts. Runtime annotation kinds include point/draw/region/projectedDraw/projectedRegion; database kinds are point/highlight/region_fill. Projection cache, opacity and view data live in annotation_data JSONB.
 
-Fresh PostgreSQL volumes run 001 schema, 002 seed, 003 users, 004 model metadata/download audit, 005 attempt owners, 006 video links, 007 favourites, 008 access/assessments and 009 session lifecycle. Existing volumes must apply additive scripts explicitly; 008 and 009 have been applied to the local development database. Do not rerun destructive 001/002 initialization scripts against existing content. Existing models begin with downloads disabled; existing quizzes remain untimed. The original seed dataset is unchanged and still differs from PRD prototype fixtures.
+The server applies `backend/sql` migrations in file-name order at start (`migrate.js`, advisory-locked; set `RUN_MIGRATIONS=false` where a job runs them): 001 schema and 002 seed are only for a new database, 003 to 026 are additive and safe to repeat. There are 27 files because two share the number 023 (3D quiz questions, then cache versions). Do not rerun destructive 001/002 initialization scripts against existing content. Existing models begin with downloads disabled; existing quizzes remain untimed. The original seed dataset is unchanged and still differs from PRD prototype fixtures.
 
 ## 12. File storage and deployment
 
@@ -263,7 +280,7 @@ Fresh PostgreSQL volumes run 001 schema, 002 seed, 003 users, 004 model metadata
 
 Upload filenames use UUIDs. Model validation checks GLB structure headers, glTF version/embedded dependencies, OBJ vertices/faces or USDZ archive signature. Material validation checks selected type, extension and basic file signatures. Legacy local glTF companions can be served through ownership checks; new multi-file glTF uploads must be converted to GLB or embedded glTF. OBJ currently loads geometry without a companion MTL upload workflow. USDZ support depends on the installed USDLoader's format subset; Unreal .uasset is rejected with an export-to-GLB instruction. See 3d_model_tools.md.
 
-storage.js centralizes the configured local root, safe resolution and validation, but Multer configuration lives in middleware/uploads.js and feature services coordinate local fs operations. storage.js is also the storage adapter: `STORAGE_DRIVER=local` keeps files under the public directory, `STORAGE_DRIVER=s3` keeps them in a private S3 bucket (uploads are validated and virus-scanned by ClamAV on the API host first, then streamed to S3; downloads stream back through the ownership and access checks, never as public bucket URLs). Uploads are also bounded by `src/quota.js` (per-teacher and site-wide byte limits, tracked in `file_size` columns) and `src/zipGuard.js` (rejects archives that expand beyond a limit, such as zip bombs in DOCX/PPTX/USDZ files).
+storage.js centralizes the configured local root, safe resolution, validation and upload staging (middleware/uploads.js only configures Multer's limits and file filters and calls the adapter). storage.js is the storage adapter: `STORAGE_DRIVER=local` keeps files under the public directory, `STORAGE_DRIVER=s3` keeps them in a private S3 bucket (uploads are validated and virus-scanned by ClamAV on the API host first, then streamed to S3; downloads stream back through the ownership and access checks, never as public bucket URLs). Uploads are also bounded by `src/quota.js` (per-teacher and site-wide byte limits, tracked in `file_size` columns) and `src/zipGuard.js` (rejects archives that expand beyond a limit, such as zip bombs in DOCX/PPTX/USDZ files).
 
 Deleting a model, video or resource removes its stored files after the database row is deleted (`src/assetCleanup.js`): files another row still references are kept, only the known upload folders are touched, and a failed removal is logged without failing the deletion. `npm run cleanup:orphans` (dry run by default, `--delete` to remove) lists files in storage that no row refers to, skipping files younger than 24 hours and glTF companions; it covers uploads from before this behaviour existed. ops/Backup.ps1 creates consistent database-and-file snapshots and optionally verifies an isolated restore.
 
@@ -279,9 +296,9 @@ Production must serve the SPA/build plus the same-origin authenticated API/asset
 
 ## 13. Verification and remaining limits
 
-Current checks include TypeScript/Vite build, ESLint, 26 viewer helper tests, two OBJ/USDZ parser tests and database-backed policy/assessment integration tests. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
+Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 72 backend unit tests, 152 database-backed integration tests (9 need MinIO) and 23 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
 
-The Viewer route is lazy-loaded: the current build separates a 374.66 kB initial JS bundle from a 754.28 kB viewer chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, no exhaustive Chrome/Edge/Firefox/Safari sweep, no full four-programme browser matrix, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and legacy requirements such as embedded annotation exports that are outside this change. Documented current behavior does not waive unmet PRD requirements.
+The Viewer route is lazy-loaded: the current build separates a 331.79 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
 
 
 ## 14. Session maintenance and recovery operations

@@ -21,7 +21,7 @@ AnatoLearn is a role-gated web platform for anatomy teaching: a React single-pag
 
 **Primary Dependencies**: React 19, react-router-dom 7, Vite, Tailwind 4, Three.js 0.187 + three-mesh-bvh, lucide-react, @simplewebauthn/browser; Express 4, pg, multer 2, helmet, jsonwebtoken, redis, @aws-sdk/client-s3 (versions: `anatolearn/package.json`, `anatolearn/backend/package.json`)
 
-**Storage**: PostgreSQL 16 (25 migrations in `backend/sql`); files via `backend/src/storage.js` adapter (`STORAGE_DRIVER=local|s3`) with Amazon S3 as the confirmed production store (owner decision 2026-12-06; private bucket; today the API streams after access checks with Range supported and no presigned URLs; decision of the same day: move to presigned URLs, see "Decision: S3 delivery path"); Redis as a disposable read cache
+**Storage**: PostgreSQL 16 (27 migration files in `backend/sql`, numbered 001-026); files via `backend/src/storage.js` adapter (`STORAGE_DRIVER=local|s3`) with Amazon S3 as the confirmed production store (owner decision 2026-12-06; private bucket; today the API streams after access checks with Range supported and no presigned URLs; decision of the same day: move to presigned URLs, see "Decision: S3 delivery path"); Redis as a disposable read cache
 
 **Testing**: Node test runner (`test:viewer` 26, `test:models` 2, backend unit 54, backend integration needing PostgreSQL), Playwright browser and e2e suites (with axe accessibility checks)
 
@@ -81,7 +81,7 @@ anatolearn/                      # application root
 │   │   ├── middleware/          # roles, ownership, contentAccess, uploads
 │   │   ├── http/controller.js   # request/response adapter, streams, cookies
 │   │   └── access.js, storage.js, cache.js, db.js, mfa.js, zipGuard.js, ...
-│   ├── sql/                     # 001-025 migrations
+│   ├── sql/                     # 001-026 migrations
 │   └── tests/                   # unit + integration
 ├── k8s/{base,overlays}/         # HPA, ingress, migrate job, ClamAV, backup
 ├── Dockerfile*, docker-compose*.yml, ops/

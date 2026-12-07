@@ -1122,3 +1122,13 @@ Guards: `storageBoundary.test.js` reads the source and fails if a file outside t
 Mutation checks (source restored): `fs` added to a service, `storage.ROOT` used in a service, `fs` put back in `uploads.js` (all fail the boundary test); staged file kept after the S3 copy and the failed-request cleanup removed (both fail the staging test). Removing only the validation-failure discard in the model service is not caught by itself, because `cleanupFailedUpload` removes the file for any failed request too; removing both is caught. That first staged-file mutation passed every existing test, which is why the staging test was added.
 
 Not covered: a real S3 bucket (MinIO only), ClamAV on S3 uploads, and the video upload route in S3 mode (it uses the same staging and discard code; the staging test exercises models and resources).
+
+## Architecture reconciled with the manifests (T037) — 7 December 2026
+
+Backend lint clean; `npm test` 72 of 72; `npm run test:integration` 145 passed, 0 failed, 11 skipped (MinIO only), 1 todo.
+
+What changed: `docs/Architecture.md` now names the real dependency versions from `package.json` and `backend/package.json`, the 20 modules, 109 registered routes (8 public), 27 migration files (001 to 026, two share 023), 22 tables, and the current page, component and hook counts. Stale statements were fixed (local-only storage, "001..009" migrations, test counts, bundle sizes). `plan.md` said 25 migrations; it now says 27 files, 026 highest. The PRD amendment for S3 and the performance targets (research R6) is reflected in the intro, the diagram and section 13.
+
+Guard: `backend/tests/docsManifest.test.js` (3 tests, in `test:integration` because it loads the app) fails when a version named in the stack table differs from a manifest, when a runtime dependency is missing from the table, when the module list or count, migration count and range, or route counts are wrong, or when a tsconfig file stops being strict.
+
+Mutation checks (doc restored each time): an old Tailwind version, a wrong module count, a wrong route count, a wrong migration count, and a dependency removed from the table each fail the test.
