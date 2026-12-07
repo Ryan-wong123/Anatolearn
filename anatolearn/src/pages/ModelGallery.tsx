@@ -256,7 +256,7 @@ export default function ModelGallery() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 font-display">
             3D Model Library
@@ -269,7 +269,7 @@ export default function ModelGallery() {
         {role === 'teacher' && (
           <button
             onClick={() => setShowUpload(true)}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-blue-700 transition-colors"
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap hover:bg-blue-700 transition-colors"
           >
             <Upload className="w-4 h-4" />
             + Upload Model

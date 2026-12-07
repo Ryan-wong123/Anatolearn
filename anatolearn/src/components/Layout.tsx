@@ -151,9 +151,10 @@ export default function Layout() {
             <select
               disabled={programsLoading || Boolean(programsError)}
               aria-label="Selected programme"
+              title={program}
               value={program}
               onChange={(e) => setProgram(e.target.value)}
-              className="text-slate-900 dark:text-slate-100 max-w-[120px] lg:max-w-none pl-2 pr-2 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-900 focus:outline-none"
+              className="text-slate-900 dark:text-slate-100 max-w-[150px] lg:max-w-none text-ellipsis pl-2 pr-2 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-900 focus:outline-none"
             >
               {programsLoading && <option>Loading programmes…</option>}
               {programs.map((p) => (

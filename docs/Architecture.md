@@ -296,9 +296,9 @@ Production must serve the SPA/build plus the same-origin authenticated API/asset
 
 ## 13. Verification and remaining limits
 
-Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 167 database-backed integration tests (11 need MinIO) and 24 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
+Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 167 database-backed integration tests (11 need MinIO) and 35 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
 
-The Viewer route is lazy-loaded: the current build separates a 331.79 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
+The Viewer route is lazy-loaded: the current build separates a 331.82 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
 
 
 ## 14. Session maintenance and recovery operations
@@ -503,3 +503,7 @@ Re-run after T049 to T052 (task T053): no constitution conflicts and no stale st
 ## Question bank and materials checks (T040) — 7 December 2026
 
 Two tests pin the question bank (private per teacher, ordered by body system, independent copies) and teacher materials by programme. The check found and fixed two server gaps: a 3D question can no longer be saved to the bank or drawn from it (a copy lost its model and crashed quiz start), and a body system over 100 characters is refused with 400 instead of a database error. Tests: `questionBank.integration.test.js`, `libraryMaterials.integration.test.js`.
+
+## Usability and visual pass (T041) — 7 December 2026
+
+`tests/e2e/visual-pass.spec.mjs` runs the main pages at 375, 768 and 1440 px in both themes for both roles (no sideways scroll, same navigation, axe, console errors, focus indicators) and measures text on the viewer's translucent panels against the worst backgrounds (lowest 5.16:1). It led to two layout fixes: the programme selector no longer clips the programme name on phones (`Layout.tsx`) and the Models header wraps like Videos and Library (`ModelGallery.tsx`).
