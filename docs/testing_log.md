@@ -1341,3 +1341,19 @@ Run after T051 closed, against the current code. Read-only analysis plus an appe
 Not raised as findings: `restore-test.sh` exits 0 after a failed backup (the missing-backup CloudWatch alarm and the container health check cover it; noted under T039); the editor tooling added this session (`E2E_NGINX`, the `go()` quiet window) is test support, not unrequested product code.
 
 Totals after the append: 58 tasks, 44 checked, 14 open (T004, T022, T030 to T033, T039, T043 to T045, T055 to T058). The totals line under Notes in `tasks.md` still shows 54 tasks; converge does not rewrite existing text, so it should be corrected the next time tasks are edited by hand or by T057.
+
+## Exploring models: browse, search, camera controls and reset view (T055) and note corrections (T057) — 8 December 2026
+
+New `tests/e2e/explore-models.spec.mjs` (3 tests; the Chromium suite is now 42 of 42; the new spec also passes in WebKit and in Firefox under xvfb). Fixtures: four published models of one programme with unique body systems and parts (one is a textured, uneven model with a stored neutral view), and a published video.
+
+- **Browse (FR-3, FR-4):** a student picks a body system and only that system's models remain; the body part list narrows to that system's parts; picking a part narrows further; changing the system keeps a part that still applies; clearing both restores the list.
+- **Search (FR-5):** the gallery text search narrows by title and shows "No models match your search" with a way to clear it; the search page finds a model and a video by a shared word, and a model result opens its viewer.
+- **Camera (FR-6, FR-7, FR-11):** in the viewer, rotating, zooming in and panning each change the canvas by more than 2% of its pixels, the view is still when untouched (under 0.2%), and each "Return to Neutral View" brings the canvas back within 1% of the starting picture. Camera movement is measured on screenshots of the canvas because the camera is not exposed to the page.
+
+Gap check: none in the product. Two mistakes in the new test were caught while writing it and fixed: the gallery list is empty while it reloads, so "not shown" checks passed at once until they waited for requests to settle, and a locator that matched a hidden element made the search page look broken.
+
+Mutation checks (source restored each time): reset view doing nothing, the body-system filter not sent, the body-part filter not sent, the text search not sent, the search page dropping video results, zoom disabled, pan disabled. Each fails its test. Frontend and e2e lint clean.
+
+Not covered: touch gestures (pinch and two-finger pan), keyboard control of the camera, the neutral view on a model that has none stored (falls back to centring), and body systems or parts typed differently by different teachers (free text, see data-model gaps).
+
+T057: `research.md` and `data-model.md` no longer say labels are missing from downloads (T049 embeds them in GLB), `docs/Architecture.md` lists 172 integration tests (11 need MinIO) and 42 browser tests, and the totals line in `tasks.md` is 58 tasks, 46 checked, 12 open.

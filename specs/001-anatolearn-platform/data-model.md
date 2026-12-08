@@ -38,4 +38,4 @@ Maps the spec's key entities to the PostgreSQL tables created by `anatolearn/bac
 ## Gaps against the spec
 
 - There is no dedicated table for body systems or body parts; consistency depends on free-text/enum values in several tables. Acceptable for NFR-20/21 today, but a typo-tolerant taxonomy would help search (FR-5). Recorded for planning, not changed.
-- Label/metadata embedding in downloaded files (FR-48) has no schema support and depends on the file format.
+- Label/metadata embedding in downloaded files (FR-48) needs no schema support: labels are read from `annotations` when a GLB is downloaded and written into its `extras.anatolearn` (T049). Other formats keep their labels out of the file, so the limit depends on the file format.
