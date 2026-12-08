@@ -512,3 +512,5 @@ Two tests pin the question bank (private per teacher, ordered by body system, in
 ## Import sources (T042) — 7 December 2026
 
 `middleware/uploads.js` refuses files by extension and now answers with `unsupportedModelMessage(ext)`: archives get Sketchfab advice (upload the single GLB or OBJ, or unzip), other 3D formats are told to export to GLB, `.uasset` keeps its existing message, and anything else gets the generic message. `storage.validateModel` ignores a byte order mark at the start of a glTF and accepts OBJ faces with relative (negative) indices. Both changes were found by feeding the validator files shaped like those from Sketchfab and Windows tools. The supported-source table is in `docs/3d_model_tools.md`.
+
+Selects get an outline, not a ring, for keyboard focus (`src/index.css`), because WebKit draws no box-shadow on a native select (T051).

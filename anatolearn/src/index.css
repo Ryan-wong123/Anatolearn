@@ -11,6 +11,9 @@
 }
 
 @layer base { button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { @apply outline-none ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-slate-900; } }
+/* Safari and other WebKit browsers draw no box-shadow on a select that uses its native appearance, so the ring above never shows there.
+   A select gets an outline instead. It is outside any layer so it also wins over the `focus:outline-none` utility several selects carry (T051). */
+select:focus-visible { box-shadow: none; outline: 2px solid var(--color-blue-500); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

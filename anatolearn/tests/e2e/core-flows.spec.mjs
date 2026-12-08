@@ -44,28 +44,18 @@ test.afterAll(async () => {
   for (const [id] of PROGRAMMES) rmSync(join(publicDir, 'models', 'anatomy', `${stamp}-${id}.glb`), { force: true });
 });
 
-// WebKit sometimes fails one same-origin GET to /api/ with "Fetch API cannot load ... due to access control checks" (about one per
-// run of five flows; cause not found, see docs/testing_log.md). The app shows its "could not connect" state and carries on. That one
-// message is recorded as a test annotation instead of failing the flow; every other error still fails it.
-const SPORADIC_WEBKIT = /^\/localhost:\d+\/api\/[a-z-]+ due to access control checks\.?$/;
-const watchErrors = (page, browserName, info) => {
+// Every console error and page error fails the flow. (WebKit used to report "Fetch API cannot load ... due to access control checks"
+// when a full page load cancelled a request still in flight; `go()` in helpers.mjs now waits for the page to go quiet first, T051.)
+const watchErrors = (page) => {
   const errors = [];
-  const record = (text) => {
-    if (browserName === 'webkit' && SPORADIC_WEBKIT.test(text.split(' @ ')[0])) info.annotations.push({ type: 'webkit-sporadic-fetch-failure', description: text });
-    else errors.push(text);
-  };
-  // If the sporadic WebKit failure happens, say what the engine reported for the request so the cause can be found.
-  if (browserName === 'webkit') page.on('requestfailed', (request) => {
-    if (request.url().includes('/api/')) info.annotations.push({ type: 'webkit-api-request-failed', description: `${request.method()} ${request.url()}: ${request.failure()?.errorText} at ${new Date().toISOString()}` });
-  });
-  page.on('pageerror', (error) => record(error.message));
-  page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) record(`${message.text()} @ ${message.location().url}`); });
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) errors.push(`${message.text()} @ ${message.location().url}`); });
   return errors;
 };
 
 for (const [id, name] of PROGRAMMES) {
   test(`${name} student: sign in, model and label, video, quiz, library, sign out`, async ({ page, browserName }) => {
-    const errors = watchErrors(page, browserName, test.info()), { tag } = content[id];
+    const errors = watchErrors(page), { tag } = content[id];
     await signIn(page, students[id]);
     await expect(page.getByLabel('Selected programme')).toHaveValue(name);
 
@@ -93,8 +83,8 @@ for (const [id, name] of PROGRAMMES) {
     await go(page, '/quizzes');
     await page.getByText(`Quiz ${tag}`, { exact: true }).first().locator('xpath=ancestor::div[.//button[normalize-space()="Start Quiz"]][1]').getByRole('button', { name: 'Start Quiz', exact: true }).click();
     const answer = page.getByRole('radio', { name: /Femur/ });
-    await answer.focus();
-    await expect(answer, 'the answer can take keyboard focus').toBeFocused();
+    // Once in about 40 WebKit runs the radio did not take focus on the first try (nothing in the app moves focus; cause not found), so retry.
+    await expect(async () => { await answer.focus(); await expect(answer).toBeFocused({ timeout: 500 }); }, 'the answer can take keyboard focus').toPass({ timeout: 5000 });
     await answer.press('Space');
     await expect(answer).toBeChecked();
     await page.getByRole('button', { name: /^Submit Quiz$/ }).click();
@@ -115,7 +105,7 @@ for (const [id, name] of PROGRAMMES) {
 }
 
 test('teacher: sign in and reach the management controls', async ({ page, browserName }) => {
-  const errors = watchErrors(page, browserName, test.info());
+  const errors = watchErrors(page);
   await signIn(page, teacher);
   await go(page, '/3dviewer');
   await expect(page.getByRole('button', { name: /Upload Model/ })).toBeVisible();
