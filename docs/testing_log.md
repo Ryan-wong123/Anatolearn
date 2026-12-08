@@ -1325,3 +1325,19 @@ Result: T051 stays open. Still to do: real Safari on a Mac, a longer run of the 
 **Quiz radio that would not take focus (1 in about 40 WebKit runs).** After the Space key press once left the answer unchecked, the flow now focuses the radio and retries for up to 5 seconds before pressing Space. The first failure with that check was the radio not taking focus at all. Nothing in the quiz page moves focus, the radio element was never replaced in 12 watched runs, and it did not recur in 70 more, so the cause is not found; it looks like test-tool timing, not an app fault.
 
 Remaining: real Safari on a Mac as a manual check (T036), and a repeat run of the upload flow there.
+
+## Analyze and converge pass (T053 re-run) — 8 December 2026
+
+Run after T051 closed, against the current code. Read-only analysis plus an append-only convergence step; no application code and no spec or plan text changed.
+
+**Result:** no constitution conflict (principles I to VIII checked), no requirement without a task or test, no duplicate or contradictory requirements, no unresolved placeholder. The data model gives entity-level relationships only, so the constrained-field checks do not apply. Current counts, run today: backend unit 75 of 75; integration 172 tests, 161 passed, 11 skipped (MinIO only), 0 failed; viewer helpers 35 of 35; model formats 6 of 6; self-contained browser suite 39 of 39 in Chromium (35 of 37 run in WebKit before the select focus fix, 11 of 11 visual-pass after it).
+
+**Findings (four, all appended as Phase 12 in `tasks.md`):**
+- **HIGH, partial (T055):** browsing by body system and body part, search, zoom, rotate, pan and "Return to Neutral View" (FR-3 to FR-7, FR-11) are tested only through the API. No browser test clicks the reset control or checks that a gesture moves the camera.
+- **MEDIUM, partial (T056):** SC-008 and NFR-17 name Safari; only Playwright's WebKit has been run, and no task tracked a real Safari check.
+- **MEDIUM, partial (T057):** three notes describe old behaviour: research.md and data-model.md still say labels are not written into downloaded files (T049 embeds them in GLB), and `docs/Architecture.md` lists 167 integration and 35 browser tests (now 172 and 39).
+- **MEDIUM, partial (T058):** two owner questions with no task: whether an administrator should be refused published shared content through the API (FR-ADM-2 gives administrators no content pages, the API lets them read it) and whether the viewer should redraw only on change (it redraws every frame while idle).
+
+Not raised as findings: `restore-test.sh` exits 0 after a failed backup (the missing-backup CloudWatch alarm and the container health check cover it; noted under T039); the editor tooling added this session (`E2E_NGINX`, the `go()` quiet window) is test support, not unrequested product code.
+
+Totals after the append: 58 tasks, 44 checked, 14 open (T004, T022, T030 to T033, T039, T043 to T045, T055 to T058). The totals line under Notes in `tasks.md` still shows 54 tasks; converge does not rewrite existing text, so it should be corrected the next time tasks are edited by hand or by T057.
