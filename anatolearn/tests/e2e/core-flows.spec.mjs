@@ -93,6 +93,8 @@ for (const [id, name] of PROGRAMMES) {
     await go(page, '/quizzes');
     await page.getByText(`Quiz ${tag}`, { exact: true }).first().locator('xpath=ancestor::div[.//button[normalize-space()="Start Quiz"]][1]').getByRole('button', { name: 'Start Quiz', exact: true }).click();
     const answer = page.getByRole('radio', { name: /Femur/ });
+    await answer.focus();
+    await expect(answer, 'the answer can take keyboard focus').toBeFocused();
     await answer.press('Space');
     await expect(answer).toBeChecked();
     await page.getByRole('button', { name: /^Submit Quiz$/ }).click();
