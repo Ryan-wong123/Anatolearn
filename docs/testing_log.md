@@ -1404,3 +1404,7 @@ Still open for T045: the bucket CORS JSON, lifecycle rule and IAM policy from `d
 | 4 Mbit/s | stripped | 24.6 s | 23.3 s | **64.1 s** |
 
 Findings: with Range the format hardly matters (about 1 s even at 4 Mbit/s). Without Range an MP4 saved with its index at the end must be downloaded whole before the first frame (64 s at 4 Mbit/s, the full transfer time), where a fast-start MP4 or WebM starts after about a quarter of that. Seeking into the middle at 4 Mbit/s takes about 3.5 s with Range and about 20 s without; one short rebuffer (about 0.1 s) happens at 4 Mbit/s in every format. So Range support through any proxy or CDN in front of the platform matters more than the container; recommend re-encoding uploads with fast start if the server ever transcodes. T044 stays open for the owner's acceptance numbers and the S3 (presigned link) path.
+
+## Real Safari (T056) — not run, runbook written — 10 December 2026
+
+The session runs in a Linux container and no computer is connected to it (`list_computer_folders` returned no folders), so macOS and iOS Safari could not be driven. T056 stays open. `docs/safari_check.md` holds the setup, a 10-row checklist (sign in, gallery selects with keyboard focus, camera controls and reset, labels, video seek and captions, quiz with a 3D question, library, teacher upload and publish, dialogs, light and dark mode) and what to record. Run it on one Mac and one iPhone or iPad, paste the versions, results and console errors into this log, then tick T056.
