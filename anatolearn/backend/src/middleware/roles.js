@@ -16,4 +16,11 @@ function requireAdmin(req, res, next) {
     }
     next();
 }
-module.exports = { requireTeacher, requireStudent, requireAdmin };
+// Administrators manage accounts only (FR-ADM-2): content reads are refused for them with 403.
+function refuseAdmin(req, res, next) {
+    if (req.user?.role === "admin") {
+        return res.status(403).json({ message: "Administrators do not have access to learning content" });
+    }
+    next();
+}
+module.exports = { requireTeacher, requireStudent, requireAdmin, refuseAdmin };

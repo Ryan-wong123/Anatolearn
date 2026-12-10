@@ -60,6 +60,9 @@ export default function Viewer() {
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
+  // Asks the scene loop for one more frame. The viewer draws only while something changes (T058, NFR-6): the camera is moving
+  // (including damping), the model loads, the window resizes, or the page state that feeds the scene changed.
+  const invalidateRef = useRef<() => void>(() => {});
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -144,6 +147,7 @@ export default function Viewer() {
     });
 
     sceneRef.current?.add(model);
+    invalidateRef.current();
     const bounds = new THREE.Box3().setFromObject(model);
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
     if (bounds.isEmpty() || !Number.isFinite(sphere.radius)) {
@@ -384,6 +388,7 @@ export default function Viewer() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      invalidateRef.current();
     };
     const unbindEvents = bindViewerEvents(renderer.domElement, {
       click: (event) => onCanvasClick(event, raycast, getModelHit),
@@ -396,11 +401,19 @@ export default function Viewer() {
     handleResize();
     let animationId = 0;
     let lastStudyUpdate = 0;
+    let dirty = true;
+    let labelsStale = true;
+    invalidateRef.current = () => { dirty = true; labelsStale = true; };
+    renderer.domElement.addEventListener('wheel', invalidateRef.current, { passive: true });
     const animate = (timestamp: number) => {
       animationId = requestAnimationFrame(animate);
-      controls.update();
-      if (studyModeRef.current === 'overview' && timestamp - lastStudyUpdate > 100) {
+      // update() reports whether the camera moved, which stays true while damping settles.
+      const moved = controls.update();
+      if (moved) { dirty = true; labelsStale = true; }
+      if (!dirty && !labelsStale && thumbnailModelId === null) return;
+      if (studyModeRef.current === 'overview' && labelsStale && timestamp - lastStudyUpdate > 100) {
         lastStudyUpdate = timestamp;
+        labelsStale = false;
         camera.updateMatrixWorld();
         const width = container.clientWidth;
         const height = container.clientHeight;
@@ -433,6 +446,8 @@ export default function Viewer() {
           setStudyLabels(visible);
         }
       }
+      if (studyModeRef.current !== 'overview') labelsStale = false;
+      dirty = false;
       renderer.render(scene, camera);
       if (thumbnailModelId !== null) {
         const id = thumbnailModelId;
@@ -445,6 +460,7 @@ export default function Viewer() {
       disposed = true;
       sceneEpochRef.current += 1;
       cancelAnimationFrame(animationId);
+      invalidateRef.current = () => {};
       clearTimeout(projectionTimeout);
       unbindEvents();
       resizeObserver.disconnect();
@@ -926,6 +942,7 @@ export default function Viewer() {
     camera.updateMatrixWorld();
     controls.update();
     controls.enableDamping = damping;
+    invalidateRef.current();
   }
   function applyNeutralView(neutralView: NeutralView) {
     syncCamera(pointToVector(neutralView.cameraPosition), pointToVector(neutralView.target));
@@ -935,6 +952,9 @@ export default function Viewer() {
     if (selectedModel?.neutral_view) applyNeutralView(selectedModel.neutral_view);
     else if (modelRef.current) centerCamera(modelRef.current);
   }
+
+  // Any React state change may have changed what the scene shows (labels, highlights, markers, visibility): draw once more.
+  useEffect(() => { invalidateRef.current(); });
 
   return (
     <>

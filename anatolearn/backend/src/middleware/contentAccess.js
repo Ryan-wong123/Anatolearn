@@ -20,6 +20,7 @@ module.exports = (req, res, next) => {
         if (path === null) return res.status(400).json({ message: 'Malformed request path' });
         const reads = ['GET', 'HEAD'].includes(req.method);
         const content = path.match(/^\/(models|videos|quizzes|resources)\/([^/]+)(?:\/|$)/i);
+        if (content && req.user.role === 'admin') return res.status(403).json({ message: 'Administrators do not have access to learning content' });
         if (content && (reads || /\/(submit|start|progress)\/?$/i.test(path))) {
             const kind = content[1].toLowerCase();
             const row = /^\d+$/.test(content[2]) ? (await repository.findContent([content[2]], kind)).rows[0] : null;

@@ -1,7 +1,7 @@
 // Every route registered on the Express app, read from its router stack (not from source text), with the names of the guards on
 // each route and whether it sits behind the global /api gate (the `authenticate` layer registered with app.use).
 // Handler names are kept visible by the wrapper in src/app.js.
-const GUARDS = ['authenticate', 'requireTeacher', 'requireStudent', 'requireAdmin'];
+const GUARDS = ['authenticate', 'requireTeacher', 'requireStudent', 'requireAdmin', 'refuseAdmin'];
 
 function inventory(app) {
   const stack = app._router.stack;

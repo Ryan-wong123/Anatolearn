@@ -11,7 +11,7 @@ flowchart TB
   subgraph browser["Browser: React + TypeScript"]
     App["main.tsx / App.tsx<br/>Providers and React Router"]
     Pages["ProtectedRoute / Layout / pages<br/>Dashboard, models, videos, quizzes, library"]
-    Viewer["Viewer.tsx + components/viewer<br/>Three.js scene and annotation tools"]
+    Viewer["Viewer.tsx + components/viewer<br/>Three.js scene and annotation tools (draws only on change)"]
     Client["api/api.ts<br/>JSON, multipart and downloads"]
     Media["Native media and model loaders<br/>Images, video, captions and model files"]
     App --> Pages

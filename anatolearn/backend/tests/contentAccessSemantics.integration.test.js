@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { harness, pool } = require('./helpers/apiHarness');
 
 // T052: the behaviour the spec's 2026-12-07 clarifications describe. The download flag governs the download endpoint only;
-// administrators have no programme, so programme-assigned content answers 404 while published shared content passes the read rule.
+// administrators are refused all learning content with 403 (T058, FR-ADM-2).
 const stamp = `cas-${Date.now()}`;
 let h; const ids = {};
 before(async () => {
@@ -21,10 +21,11 @@ test('a non-downloadable model can be opened by a student but its download is re
   assert.equal((await h.call(h.users.student, 'GET', `/api/models/${ids.programme}/download`)).status, 403);
 });
 
-test('an administrator gets 404 for programme-assigned content and can read published shared content', async () => {
-  assert.equal((await h.call(h.users.admin, 'GET', `/api/models/${ids.programme}`)).status, 404);
-  assert.equal((await h.call(h.users.admin, 'GET', `/api/models/${ids.shared}`)).status, 200);
-  assert.equal((await h.call(h.users.admin, 'GET', `/api/models/${ids.shared}/download`)).status, 403, 'the download flag still applies to an administrator');
+test('an administrator is refused with 403 for programme-assigned and shared content alike (T058, FR-ADM-2)', async () => {
+  for (const id of [ids.programme, ids.shared]) {
+    assert.equal((await h.call(h.users.admin, 'GET', `/api/models/${id}`)).status, 403);
+    assert.equal((await h.call(h.users.admin, 'GET', `/api/models/${id}/download`)).status, 403);
+  }
 });
 
 test('an administrator cannot change content', async () => {

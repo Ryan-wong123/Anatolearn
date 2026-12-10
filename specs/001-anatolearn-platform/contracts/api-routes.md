@@ -9,7 +9,7 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 
 | Method | Path | Guards |
 |---|---|---|
-| GET | `/api/models/:id/annotations` | authenticate |
+| GET | `/api/models/:id/annotations` | authenticate, refuseAdmin |
 | GET | `/api/models/:id/annotations/export` | authenticate, requireTeacher |
 | POST | `/api/models/:id/annotations` | authenticate, requireTeacher, manage('models') |
 | DELETE | `/api/annotations/:id` | authenticate, requireTeacher, manage('annotation') |
@@ -32,7 +32,7 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 | POST | `/api/quiz-sessions/:id/cancel` | authenticate |
 | PUT | `/api/quiz-sessions/:id/draft` | authenticate |
 | POST | `/api/quizzes/:id/start` | authenticate |
-| GET | `/api/quizzes/:id/active` | authenticate |
+| GET | `/api/quizzes/:id/active` | authenticate, refuseAdmin |
 | POST | `/api/quizzes/:id/submit` | authenticate |
 | PATCH | `/api/attempt-answers/:id/grade` | authenticate, requireTeacher, manage('answer') |
 
@@ -74,14 +74,14 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 | Method | Path | Guards |
 |---|---|---|
 | PATCH | `/api/models/:id/download-permission` | authenticate, requireTeacher, manage('models') |
-| GET | `/api/models` | authenticate |
-| GET | `/api/models/:id` | authenticate |
+| GET | `/api/models` | authenticate, refuseAdmin |
+| GET | `/api/models/:id` | authenticate, refuseAdmin |
 | POST | `/api/models/upload` | authenticate, requireTeacher, enforceQuota, uploadModel.single("model"), cleanupFailedUpload |
 | DELETE | `/api/models/:id` | authenticate, requireTeacher, manage('models') |
 | PATCH | `/api/models/:id/publish` | authenticate, requireTeacher, manage('models') |
 | PATCH | `/api/models/:id/neutral-view` | authenticate, requireTeacher, manage('models') |
 | PUT | `/api/models/:id` | authenticate, requireTeacher, manage('models') |
-| GET | `/api/models/:id/download` | authenticate |
+| GET | `/api/models/:id/download` | authenticate, refuseAdmin |
 | PATCH | `/api/models/:id/thumbnail` | authenticate, requireTeacher, manage('models') |
 
 ## ownership
@@ -146,8 +146,8 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 | Method | Path | Guards |
 |---|---|---|
 | PATCH | `/api/quizzes/:id/timer` | authenticate, requireTeacher, manage('quizzes') |
-| GET | `/api/quizzes` | authenticate |
-| GET | `/api/quizzes/:id/questions` | authenticate |
+| GET | `/api/quizzes` | authenticate, refuseAdmin |
+| GET | `/api/quizzes/:id/questions` | authenticate, refuseAdmin |
 | POST | `/api/quizzes` | authenticate, requireTeacher |
 | POST | `/api/quizzes/editor/commit` | authenticate, requireTeacher |
 | PUT | `/api/quizzes/:id/editor/commit` | authenticate, requireTeacher, manage('quizzes') |
@@ -165,7 +165,7 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 
 | Method | Path | Guards |
 |---|---|---|
-| GET | `/api/resources` | authenticate |
+| GET | `/api/resources` | authenticate, refuseAdmin |
 | POST | `/api/resources/upload` | authenticate, requireTeacher, enforceQuota, uploadResource.single("file"), cleanupFailedUpload |
 | DELETE | `/api/resources/:id` | authenticate, requireTeacher, manage('resources') |
 | PUT | `/api/resources/:id` | authenticate, requireTeacher, manage('resources') |
@@ -175,7 +175,7 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 
 | Method | Path | Guards |
 |---|---|---|
-| GET | `/api/search` | authenticate |
+| GET | `/api/search` | authenticate, refuseAdmin |
 
 ## users
 
@@ -193,8 +193,8 @@ All routes are same-origin under `/api`, JSON unless noted, and sit behind the g
 
 | Method | Path | Guards |
 |---|---|---|
-| GET | `/api/videos` | authenticate |
-| GET | `/api/videos/:id` | authenticate |
+| GET | `/api/videos` | authenticate, refuseAdmin |
+| GET | `/api/videos/:id` | authenticate, refuseAdmin |
 | PUT | `/api/videos/:id/progress` | authenticate |
 | POST | `/api/videos/upload` | authenticate, requireTeacher, enforceQuota, uploadVideoAndCaptions, cleanupFailedUpload |
 | POST | `/api/videos/:id/captions` | authenticate, requireTeacher, manage('videos'), uploadVideoAndCaptions, cleanupFailedUpload |
@@ -210,9 +210,9 @@ Files are served by the API only to signed-in users who may read the owning mode
 
 | Method | Path | Guards |
 |---|---|---|
-| GET | `/api/assets/link` | authenticate |
-| GET | `/models/*` | authenticate |
-| GET | `/videos/*` | authenticate |
-| GET | `/resources/*` | authenticate |
-| GET | `/thumbnails/*` | authenticate |
-| GET | `/captions/*` | authenticate |
+| GET | `/api/assets/link` | authenticate, refuseAdmin |
+| GET | `/models/*` | authenticate, refuseAdmin |
+| GET | `/videos/*` | authenticate, refuseAdmin |
+| GET | `/resources/*` | authenticate, refuseAdmin |
+| GET | `/thumbnails/*` | authenticate, refuseAdmin |
+| GET | `/captions/*` | authenticate, refuseAdmin |
