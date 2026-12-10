@@ -22,32 +22,38 @@ const NETWORKS = (process.env.PERF_VIDEO_NETWORKS || '0,20,4').split(',').map(Nu
 const PLAY_SECONDS = Number(process.env.PERF_PLAY_SECONDS || 10);
 const FIRST_FRAME_MS = Number(process.env.PERF_FIRST_FRAME_MS || 2000);
 const MAX_REBUFFERS = Number(process.env.PERF_MAX_REBUFFERS || 0);
+// PERF_VIDEO_FORMAT: webm (default), mp4 (H.264 with the index at the front, "fast start") or mp4-tail (index at the end, which is how
+// many recorders and editors save MP4: the browser must reach the end of the file before it can start playing).
+const FORMAT = process.env.PERF_VIDEO_FORMAT || 'webm';
+const EXT = FORMAT === 'webm' ? 'webm' : 'mp4';
 const stamp = newStamp('vpb');
 let student, videoId, videoBytes, videoFile;
-const report = { date: new Date().toISOString(), videoMb: VIDEO_MB, playSeconds: PLAY_SECONDS, scenarios: [] };
+const report = { date: new Date().toISOString(), format: FORMAT, videoMb: VIDEO_MB, playSeconds: PLAY_SECONDS, scenarios: [] };
 
 function makeVideo(path) {
   if (process.env.PERF_VIDEO_FILE) { copyFileSync(process.env.PERF_VIDEO_FILE, path); return; }
   const seconds = 60, kbit = Math.round((VIDEO_MB * 8000) / seconds);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30,noise=alls=40:allf=t', '-t', String(seconds),
-    '-c:v', 'libvpx', '-b:v', `${kbit}k`, '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8', '-an', path]);
+  const input = ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30,noise=alls=40:allf=t', '-t', String(seconds)];
+  if (FORMAT === 'webm') execFileSync('ffmpeg', [...input, '-c:v', 'libvpx', '-b:v', `${kbit}k`, '-crf', '10', '-deadline', 'realtime', '-cpu-used', '8', '-an', path]);
+  else execFileSync('ffmpeg', [...input, '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', `${kbit}k`, '-maxrate', `${kbit}k`, '-bufsize', `${kbit * 2}k`, '-pix_fmt', 'yuv420p', '-an',
+    ...(FORMAT === 'mp4' ? ['-movflags', '+faststart'] : []), path]);
 }
 
 test.beforeAll(async () => {
   const dir = join(process.env.PERF_PUBLIC_DIR, 'videos');
   mkdirSync(dir, { recursive: true });
-  videoFile = join(dir, `${stamp}.webm`);
+  videoFile = join(dir, `${stamp}.${EXT}`);
   try { makeVideo(videoFile); } catch (error) { test.skip(true, `could not make a test video (needs ffmpeg): ${error.message}`); }
   videoBytes = statSync(videoFile).size;
   student = await createUser(stamp, 'student', 'Student');
-  videoId = (await pool.query('INSERT INTO videos(title,video_path,is_published,program_id) VALUES($1,$2,true,1) RETURNING id', [`Playback ${stamp}`, `/videos/${stamp}.webm`])).rows[0].id;
+  videoId = (await pool.query('INSERT INTO videos(title,video_path,is_published,program_id) VALUES($1,$2,true,1) RETURNING id', [`Playback ${stamp}`, `/videos/${stamp}.${EXT}`])).rows[0].id;
 });
 test.afterAll(async () => {
   if (videoId) await pool.query('DELETE FROM videos WHERE id=$1', [videoId]);
   await cleanup(stamp);
   if (videoFile && existsSync(videoFile)) rmSync(videoFile, { force: true });
   mkdirSync('test-results/performance', { recursive: true });
-  writeFileSync('test-results/performance/video-playback.json', JSON.stringify(report, null, 2));
+  writeFileSync(`test-results/performance/video-playback${FORMAT === 'webm' ? '' : `-${FORMAT}`}.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   await pool.end();
 });
@@ -62,7 +68,7 @@ const recorder = () => {
 };
 
 for (const mbps of NETWORKS) for (const ranges of [true, false]) {
-  test(`${VIDEO_MB} MB video, first visit, ${mbps ? `${mbps} Mbit/s` : 'unthrottled'}, Range requests ${ranges ? 'allowed' : 'stripped'}`, async ({ browser }) => {
+  test(`${VIDEO_MB} MB ${FORMAT} video, first visit, ${mbps ? `${mbps} Mbit/s` : 'unthrottled'}, Range requests ${ranges ? 'allowed' : 'stripped'}`, async ({ browser }) => {
     test.setTimeout(240_000);
     // The player resumes where the student left off, so every first visit starts from a clean slate.
     await pool.query("DELETE FROM user_activity WHERE user_id=$1 AND item_type='video'", [student.id]);
@@ -74,9 +80,9 @@ for (const mbps of NETWORKS) for (const ranges of [true, false]) {
       await cdp.send('Network.enable');
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: (mbps * 1e6) / 8, uploadThroughput: (mbps * 1e6) / 8 });
     }
-    if (!ranges) await page.route('**/*.webm*', (route) => { const headers = { ...route.request().headers() }; delete headers.range; return route.continue({ headers }); });
+    if (!ranges) await page.route(`**/*.${EXT}*`, (route) => { const headers = { ...route.request().headers() }; delete headers.range; return route.continue({ headers }); });
     const media = [];
-    page.on('response', (response) => { if (/\.webm/.test(response.url())) media.push({ status: response.status(), range: response.request().headers().range || null }); });
+    page.on('response', (response) => { if (response.url().includes(`.${EXT}`)) media.push({ status: response.status(), range: response.request().headers().range || null }); });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`/videos/${videoId}`, { waitUntil: 'commit' });
