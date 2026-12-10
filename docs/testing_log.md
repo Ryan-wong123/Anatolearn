@@ -1389,3 +1389,18 @@ Rig: MinIO (private bucket, server-wide CORS for the site origin) on a local por
 - With MinIO and ClamAV up, the three S3 files (`s3.minio`, `s3.clamav`, `uploadStaging`) pass 15 of 15; without them `npm run test:integration` passes 165 and skips 15.
 
 Still open for T045: the bucket CORS JSON, lifecycle rule and IAM policy from `docs/Deployment.md` on real AWS S3 and the official signature database. Not covered: restoring the uploaded assets themselves (the dump covers the database; objects rely on bucket versioning or replication, which MinIO here does not model).
+
+## Video playback with MP4 (T044, MP4 added) — 10 December 2026
+
+`PERF_VIDEO_FORMAT=mp4|mp4-tail npm run test:perf -- video-playback`: the same 20 MB, 60 second, 1280x720 clip encoded as H.264 (this Chromium plays H.264), first visit, three speeds, Range requests allowed or stripped. `mp4` has its index at the front ("fast start"); `mp4-tail` has it at the end, which is how many recorders and editors save MP4. 6 of 6 scenarios pass for each (they report, they do not enforce). The `mp4` run was repeated alone because the `mp4-tail` run clears `test-results`. The first `mp4`/`mp4-tail` pass overlapped other CPU-heavy work, so only the repeat is quoted for `mp4`.
+
+| Network | Range | WebM first frame (earlier) | MP4 fast start | MP4 index at end |
+|---|---|---|---|---|
+| localhost | allowed | 0.5 s | 0.24 s | 0.50 s |
+| localhost | stripped | 0.6 s | 0.58 s | 0.71 s |
+| 20 Mbit/s | allowed | 1.0 s | 0.70 s | 0.75 s |
+| 20 Mbit/s | stripped | 5.5 s | 5.2 s | **13.5 s** |
+| 4 Mbit/s | allowed | 2.4 s | 0.98 s | 1.09 s |
+| 4 Mbit/s | stripped | 24.6 s | 23.3 s | **64.1 s** |
+
+Findings: with Range the format hardly matters (about 1 s even at 4 Mbit/s). Without Range an MP4 saved with its index at the end must be downloaded whole before the first frame (64 s at 4 Mbit/s, the full transfer time), where a fast-start MP4 or WebM starts after about a quarter of that. Seeking into the middle at 4 Mbit/s takes about 3.5 s with Range and about 20 s without; one short rebuffer (about 0.1 s) happens at 4 Mbit/s in every format. So Range support through any proxy or CDN in front of the platform matters more than the container; recommend re-encoding uploads with fast start if the server ever transcodes. T044 stays open for the owner's acceptance numbers and the S3 (presigned link) path.
