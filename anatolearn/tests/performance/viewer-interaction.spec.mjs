@@ -30,6 +30,16 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await cleanup(stamp); await pool.end(); });
 
 const sampler = () => {
+  // Since T058 the viewer draws only on change, so a page-wide frame sampler no longer shows how often the scene is drawn; draw
+  // calls are counted too (a frame draws the same number of calls for the same scene).
+  window.__draws = 0;
+  for (const name of ['WebGLRenderingContext', 'WebGL2RenderingContext']) {
+    const proto = window[name]?.prototype; if (!proto) continue;
+    for (const call of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+      const original = proto[call]; if (!original) continue;
+      proto[call] = function (...args) { window.__draws += 1; return original.apply(this, args); };
+    }
+  }
   window.__frames = [];
   const tick = (now) => { window.__frames.push(now); requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
@@ -47,9 +57,10 @@ async function summary(page, from) {
 }
 async function gesture(page, name, run) {
   const from = await mark(page);
+  const drawsBefore = await page.evaluate(() => window.__draws);
   await run();
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  return [name, await summary(page, from)];
+  return [name, { ...(await summary(page, from)), drawCalls: (await page.evaluate(() => window.__draws)) - drawsBefore }];
 }
 
 test(`orbit, zoom, pan and label selection on a ${MODEL_MB} MB model`, async ({ page }) => {
