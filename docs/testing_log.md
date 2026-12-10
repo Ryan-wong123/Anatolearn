@@ -1365,3 +1365,17 @@ Owner decisions: (a) administrators are refused learning content through the API
 - **(a) FR-ADM-2:** `canRead` now returns false for administrators, a `refuseAdmin` guard answers 403 on every content read route (models, videos, resources, quizzes including questions and resume, annotations list, search, asset link and the stored-file routes), and the shared content-access middleware answers 403 to administrators on content paths. New `backend/tests/adminContent.integration.test.js` (4 tests): 17 read routes give 403 to an administrator without leaking the content, teachers and students still read it, administrators keep users, audit log and profile, and the access rule itself refuses them. `contentAccessSemantics` was updated from the old "404 / shared passes" expectation, and `routeGuards` checks the contract lists `refuseAdmin` on those routes. Mutations caught: guard removed from search, `canRead` admin line removed, middleware admin line removed.
 - **(b) NFR-6:** `Viewer.tsx` renders only when the camera moved (`controls.update()` result, which stays true while damping settles), the model loaded, the window resized, an explicit camera set, or React state changed. New e2e test in `explore-models.spec.mjs` counts WebGL draw calls: none when idle, some while dragging and while damping coasts, none after settling, a burst after a resize, none after that. It found a real gap while being written: a resize cleared the canvas without redrawing (fixed). Mutations caught: never going idle, ignoring camera movement. Dropping the React-state invalidation is not caught by the explore-models spec alone (other invalidations cover it); the annotation and label specs are the safety net.
 - Not changed: the quiz 3D question viewer (`ThreeDQuestion.tsx`) still draws every frame. The T043 GPU re-measurement is still open.
+
+## Viewer benchmark re-run after draw-on-change (T043, T058) — 10 December 2026
+
+`npm run test:perf -- viewer-interaction`, software rendering (SwiftShader), 50 MB synthetic model, 2 s gestures. The benchmark now also counts WebGL draw calls.
+
+| Gesture | Frames/s (page) | Median ms | p95 ms | Draw calls |
+|---|---|---|---|---|
+| idle | 60.0 | 16.7 | 16.7 | **0** |
+| orbit | 17.5 | 50.1 | 66.7 | 1140 |
+| zoom | 24.8 | 49.9 | 66.7 | 441 |
+| pan | 17.4 | 66.5 | 66.7 | 387 |
+| label selection | 45.8 | 16.7 | 66.6 | 36 |
+
+Before T058 idle was as slow as orbit (about 15 fps); now an idle viewer draws nothing and the page runs at 60 fps, so the finding is fixed. Gesture rates are unchanged, as expected, because they are bounded by software rendering of a 50 MB model. T043 stays open for a run on a real GPU and the owner's definition of "smooth".
