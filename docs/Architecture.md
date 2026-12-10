@@ -297,7 +297,7 @@ Production must serve the SPA/build plus the same-origin authenticated API/asset
 
 ## 13. Verification and remaining limits
 
-Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 172 database-backed integration tests (11 need MinIO) and 42 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
+Current checks include TypeScript/Vite build, ESLint, 35 viewer helper tests, 6 model-format tests, 75 backend unit tests, 180 database-backed integration tests (15 need MinIO, and 4 of those also ClamAV) and 42 self-contained browser tests that run in Chromium, Firefox and WebKit. Browser QA covers teacher/student flows, native media, OBJ viewing/label movement, permissions, programme filtering, timed MCQ submission/history/review and keyboard dialog behavior. Exact evidence, counts and scope are in testing_log.md.
 
 The Viewer route is lazy-loaded: the current build separates a 331.82 kB initial JS bundle from a 785.73 kB `three` chunk. Remaining limits include the viewer chunk size warning, incomplete general API response typing, core flows checked in Chromium, Firefox and WebKit for all four programmes but real Safari is manual, no GPU/concurrency performance certification, no binary USDC/USDZ compatibility matrix, and labels are not embedded in downloaded model files (they leave through the annotation export; see `3d_model_tools.md`). Documented current behavior does not waive unmet PRD requirements.
 

@@ -1379,3 +1379,13 @@ Owner decisions: (a) administrators are refused learning content through the API
 | label selection | 45.8 | 16.7 | 66.6 | 36 |
 
 Before T058 idle was as slow as orbit (about 15 fps); now an idle viewer draws nothing and the page runs at 60 fps, so the finding is fixed. Gesture rates are unchanged, as expected, because they are bounded by software rendering of a 50 MB model. T043 stays open for a run on a real GPU and the owner's definition of "smooth".
+
+## S3 driver: ClamAV on S3 uploads and backup/restore against MinIO (T045, partly closed) — 10 December 2026
+
+Rig: MinIO (private bucket, server-wide CORS for the site origin) on a local port, `clamd` 1.5.4 from the Ubuntu package on TCP 3310 and PostgreSQL 16. The official ClamAV signature database host is not reachable from this container, so `clamd` ran with a local signature file that flags the string `EICAR-STANDARD-ANTIVIRUS-TEST-FILE` anywhere in a file; the scan path (`zINSTREAM` over TCP, reply parsing, refusal) is the real one, the signatures are not.
+
+- **ClamAV with S3 storage (FR-CS-3, FR-51, NFR-23):** new `backend/tests/s3.clamav.integration.test.js` (4 tests, added to `test:integration`, skipped without `STORAGE_DRIVER=s3` and `CLAMAV_HOST`). The scanner answers and flags the test string; a clean PDF upload is stored in the bucket and nothing is left in staging; a PDF containing the test string is refused with 400 ("flagged by the virus scanner"), adds no object to the bucket, leaves nothing in staging and creates no database row; with the scanner unreachable and `CLAMAV_REQUIRED=true` the upload is refused with 503 and nothing is stored, and with it off the upload is accepted (the documented fail-open default). Mutation checks caught: scan call removed from `persist`, `CLAMAV_REQUIRED` ignored, infected result ignored.
+- **Backup and restore:** `ops/backup/backup.sh` (`BACKUP_ONCE=true`) wrote a 162 KB custom-format dump to `s3://<bucket>/site/backups/` with the AWS CLI pointed at MinIO (`AWS_ENDPOINT_URL`), and `ops/restore-test.sh` downloaded the newest dump, restored it into a throwaway database and printed row counts (users 9, videos 1, others 0), then dropped it ("Restore test passed"). Anonymous access to the backup key returned 403.
+- With MinIO and ClamAV up, the three S3 files (`s3.minio`, `s3.clamav`, `uploadStaging`) pass 15 of 15; without them `npm run test:integration` passes 165 and skips 15.
+
+Still open for T045: the bucket CORS JSON, lifecycle rule and IAM policy from `docs/Deployment.md` on real AWS S3 and the official signature database. Not covered: restoring the uploaded assets themselves (the dump covers the database; objects rely on bucket versioning or replication, which MinIO here does not model).
