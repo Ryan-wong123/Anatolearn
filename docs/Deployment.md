@@ -511,7 +511,7 @@ They then sign in with the password and enrol again. Do this only after confirmi
 
 Use this when one EC2 instance is no longer enough: several backend, web and virus-scanner copies behind a load balancer, with autoscaling and rolling updates. Docker Compose on EC2 (steps 1-15 above) remains fully supported and is the simpler choice for a small site.
 
-> **Status:** the manifests in `anatolearn/k8s/` render with `kubectl kustomize` and pass the CI schema check, but they have **not been applied to a real cluster yet**. Treat the first rollout as a staging exercise and expect to adjust things (see "Troubleshooting on Kubernetes"). Sizes and autoscaling targets are starting points until you load test.
+> **Status:** the manifests in `anatolearn/k8s/` render with kustomize and pass the CI schema check (`ops/validate-k8s.sh`, run by the `kubernetes` job), but they have **not been applied to a real cluster yet**. Treat the first rollout as a staging exercise and expect to adjust things (see "Troubleshooting on Kubernetes"). Sizes and autoscaling targets are starting points until you load test.
 
 ### What runs where
 

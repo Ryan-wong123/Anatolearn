@@ -159,6 +159,15 @@ jobs:
           TEACHER_INVITE_CODE=x S3_BUCKET=x AWS_REGION=us-east-1 SITE_DOMAIN=example.com \
           docker compose -f docker-compose.prod.yml config --quiet
 
+  kubernetes:
+    name: Kubernetes manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Builds the base and each overlay with kustomize and checks them against the Kubernetes API schemas (T062); no cluster needed.
+      - run: ops/validate-k8s.sh
+        working-directory: anatolearn
+
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest

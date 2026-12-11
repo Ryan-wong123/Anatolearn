@@ -123,6 +123,8 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
   const customMarkerSignature=(config.custom_markers || []).map(m =>
     `${m.id}:${m.meshIndex}:${m.position.x}:${m.position.y}:${m.position.z}:${m.normal.x}:${m.normal.y}:${m.normal.z}:${m.region?.projectedMask?.maskPoints?.length || 0}`).join('|');
   const markerUpdaterRef=useRef<((markers:QuizCustomMarker[])=>void)|null>(null);
+  // Asks the scene loop for one more frame: the viewer draws only while something changes (T060, NFR-6), like the model viewer.
+  const invalidateRef=useRef<()=>void>(()=>{});
   // customMarkerSignature already encodes the marker geometry, so depending on
   // config.custom_markers (a new array each render) would only add redundant runs.
   useEffect(()=>{if(authoring==='matching')markerUpdaterRef.current?.(config.custom_markers || []);},
@@ -328,33 +330,40 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
     canvas.addEventListener('pointermove',markerPointerMove);
     canvas.addEventListener('pointerleave',markerPointerLeave);
     function resize(){const w=container.clientWidth,h=container.clientHeight||400;if(!w||!h)return;
-      camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+      camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);invalidateRef.current();}
+    let dirty=true;
+    invalidateRef.current=()=>{dirty=true;};
+    const invalidate=()=>{dirty=true;};
+    const invalidating=['pointerdown','pointermove','pointerup','pointercancel','pointerleave','wheel','keydown'] as const;
+    invalidating.forEach(name=>canvas.addEventListener(name,invalidate,{passive:true}));
     const ro=new ResizeObserver(resize);ro.observe(container);resize();
     let frame=0;
     function tick(){
       frame=requestAnimationFrame(tick);
       controls.enabled=!drawingEnabled.current && !placingEnabled.current;
-      controls.update();
+      if(controls.update())dirty=true;   // true while the camera moves, including while damping settles
       if(quizMarkers.length){
         const moved=camera.position.distanceToSquared(previousCameraPosition)>sizeRadius*sizeRadius*0.000001 ||
           camera.quaternion.angleTo(previousCameraRotation)>0.003;
-        if(moved)markerRefreshNeeded=true;
+        if(moved){markerRefreshNeeded=true;dirty=true;}
         if(markerRefreshNeeded && performance.now()-markerRefreshAt>300){
           updateMarkerVisibility(quizMarkers,camera,sourceMeshes,sizeRadius);
           refreshBadgeHover();
           previousCameraPosition.copy(camera.position);
           previousCameraRotation.copy(camera.quaternion);
           markerRefreshAt=performance.now();
-          markerRefreshNeeded=false;
+          markerRefreshNeeded=false;dirty=true;
         }
       }
+      if(!dirty)return;
+      dirty=false;
       renderer.render(scene,camera);
     }
     tick();
     const path=model.file_path.toLowerCase();
     const onLoaded=(obj:THREE.Object3D)=>{
       if(disposed)return;
-      root.add(obj);
+      root.add(obj);invalidateRef.current();
       sourceMeshes=[];obj.traverse(child=>{if((child as THREE.Mesh).isMesh)sourceMeshes.push(child as THREE.Mesh);});
       const sphere=new THREE.Box3().setFromObject(obj).getBoundingSphere(new THREE.Sphere());
       sizeRadius=Math.max(sphere.radius,0.001);
@@ -486,7 +495,7 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
     // Compressed delivery copy first when the model has one, then the original.
     void loadFirstAvailable(modelSources(model),loadOne).then(onLoaded,loadError);
     return()=>{
-      disposed=true;sceneRef.current=null;markerUpdaterRef.current=null;cancelAnimationFrame(frame);ro.disconnect();controls.dispose();
+      disposed=true;sceneRef.current=null;markerUpdaterRef.current=null;invalidateRef.current=()=>{};invalidating.forEach(name=>canvas.removeEventListener(name,invalidate));cancelAnimationFrame(frame);ro.disconnect();controls.dispose();
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);
       canvas.removeEventListener('pointermove',markerPointerMove);canvas.removeEventListener('pointerleave',markerPointerLeave);
       scene.traverse(obj=>{
@@ -499,6 +508,9 @@ export default function ThreeDQuestion({format,config,value,onChange,disabled=fa
   // tracked through markerIdsSignature; config itself is read when the scene loads.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[model,records,format,markerIdsSignature,review,authoring]);
+
+  // Any React state or prop change may have changed what the scene shows (marker colours, review colouring, markers): draw once more.
+  useEffect(()=>{invalidateRef.current();});
 
   const viewerPanel = (
     <div className="min-w-0 min-h-0 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 relative bg-slate-100 dark:bg-slate-900">

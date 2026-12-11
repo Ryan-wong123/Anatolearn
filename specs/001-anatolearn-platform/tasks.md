@@ -167,7 +167,7 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 62 tasks (51 checked, 11 open: 8 deferred and 3 new) including Phases 11 and 12 (convergence, 2026-12-07 and 2026-12-08); T038 and T053 were run on 2026-12-07 against the open tasks; run them once more when T039-T045 close. Each user story phase has at least one verification task.
+- Task counts: 62 tasks (54 checked, 8 open, all deferred) including Phases 11 and 12 (convergence, 2026-12-07 and 2026-12-08); T038 and T053 were run on 2026-12-07 against the open tasks; run them once more when T039-T045 close. Each user story phase has at least one verification task.
 
 ## Phase 11: Convergence
 
@@ -192,6 +192,6 @@ Added by `/speckit-converge` on 2026-12-08 after T051 closed; `/speckit-analyze`
 
 ## Phase 13: Follow-ups found while closing earlier tasks (2026-12-11)
 
-- [ ] T060 [P] [US2] Make the quiz 3D question viewer (`anatolearn/src/components/quiz/ThreeDQuestion.tsx`) draw only on change like the model viewer (T058): it still redraws every frame while idle. Add a draw-call check (idle, camera moves, resize) to the browser tests and keep the quiz 3D tests green (NFR-6)
-- [ ] T061 [P] [CC] Harden the backup scripts: `ops/snapshot.sh verify` must be re-runnable on a snapshot that was verified before (it stops at `mkdir restored-assets`), and `ops/restore-test.sh` must fail, not report success, when the newest dump is older than twice `BACKUP_INTERVAL_HOURS` (an earlier backup failed); add tests with the stand-in `aws` and the corruption controls (SC-010, NFR-15, NFR-26 to NFR-28)
-- [ ] T062 [P] [CC] Schema-validate the Kubernetes manifests: run `kubectl kustomize` on `anatolearn/k8s/base` and each overlay and check the output with kubeconform (pinned version, in CI), fix what it reports, and record the result in `docs/testing_log.md` (the manifests were built but never validated, see `docs/Architecture.md`) (NFR-26 to NFR-28)
+- [x] T060 [P] (done 2026-12-11: the quiz 3D viewer draws only on change; `tests/e2e/quiz-3d-viewer.spec.mjs` counts draw calls and checks the picture after a resize) [US2] Make the quiz 3D question viewer (`anatolearn/src/components/quiz/ThreeDQuestion.tsx`) draw only on change like the model viewer (T058): it still redraws every frame while idle. Add a draw-call check (idle, camera moves, resize) to the browser tests and keep the quiz 3D tests green (NFR-6)
+- [x] T061 [P] (done 2026-12-11: `snapshot.sh verify` can be run repeatedly, `restore-test.sh` refuses a dump older than twice the backup interval; `backupScripts.integration.test.js`) [CC] Harden the backup scripts: `ops/snapshot.sh verify` must be re-runnable on a snapshot that was verified before (it stops at `mkdir restored-assets`), and `ops/restore-test.sh` must fail, not report success, when the newest dump is older than twice `BACKUP_INTERVAL_HOURS` (an earlier backup failed); add tests with the stand-in `aws` and the corruption controls (SC-010, NFR-15, NFR-26 to NFR-28)
+- [x] T062 [P] (done 2026-12-11: `ops/validate-k8s.sh` and the `kubernetes` CI job; base and production overlay valid on Kubernetes 1.28 and 1.31) [CC] Schema-validate the Kubernetes manifests: run `kubectl kustomize` on `anatolearn/k8s/base` and each overlay and check the output with kubeconform (pinned version, in CI), fix what it reports, and record the result in `docs/testing_log.md` (the manifests were built but never validated, see `docs/Architecture.md`) (NFR-26 to NFR-28)
