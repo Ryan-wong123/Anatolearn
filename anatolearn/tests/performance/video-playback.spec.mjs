@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cleanup, createUser, newStamp, pool, signIn } from '../e2e/helpers.mjs';
@@ -25,10 +26,14 @@ const MAX_REBUFFERS = Number(process.env.PERF_MAX_REBUFFERS || 0);
 // PERF_VIDEO_FORMAT: webm (default), mp4 (H.264 with the index at the front, "fast start") or mp4-tail (index at the end, which is how
 // many recorders and editors save MP4: the browser must reach the end of the file before it can start playing).
 const FORMAT = process.env.PERF_VIDEO_FORMAT || 'webm';
+// STORAGE_DRIVER=s3 (with S3_BUCKET, S3_ENDPOINT and credentials in the environment, which the backend started by the config inherits)
+// uploads the clip to the bucket instead of the local folder, so the player gets a presigned link and streams from the S3 server.
+const S3 = process.env.STORAGE_DRIVER === 's3';
+const storage = S3 ? createRequire(import.meta.url)('../../backend/src/storage.js') : null;
 const EXT = FORMAT === 'webm' ? 'webm' : 'mp4';
 const stamp = newStamp('vpb');
 let student, videoId, videoBytes, videoFile;
-const report = { date: new Date().toISOString(), format: FORMAT, videoMb: VIDEO_MB, playSeconds: PLAY_SECONDS, scenarios: [] };
+const report = { date: new Date().toISOString(), format: FORMAT, storage: S3 ? 's3 (presigned link)' : 'local', videoMb: VIDEO_MB, playSeconds: PLAY_SECONDS, scenarios: [] };
 
 function makeVideo(path) {
   if (process.env.PERF_VIDEO_FILE) { copyFileSync(process.env.PERF_VIDEO_FILE, path); return; }
@@ -45,6 +50,7 @@ test.beforeAll(async () => {
   videoFile = join(dir, `${stamp}.${EXT}`);
   try { makeVideo(videoFile); } catch (error) { test.skip(true, `could not make a test video (needs ffmpeg): ${error.message}`); }
   videoBytes = statSync(videoFile).size;
+  if (S3) await storage.writeAsset(`/videos/${stamp}.${EXT}`, readFileSync(videoFile));
   student = await createUser(stamp, 'student', 'Student');
   videoId = (await pool.query('INSERT INTO videos(title,video_path,is_published,program_id) VALUES($1,$2,true,1) RETURNING id', [`Playback ${stamp}`, `/videos/${stamp}.${EXT}`])).rows[0].id;
 });
@@ -52,8 +58,9 @@ test.afterAll(async () => {
   if (videoId) await pool.query('DELETE FROM videos WHERE id=$1', [videoId]);
   await cleanup(stamp);
   if (videoFile && existsSync(videoFile)) rmSync(videoFile, { force: true });
+  if (S3) await storage.removeAsset(`/videos/${stamp}.${EXT}`).catch(() => {});
   mkdirSync('test-results/performance', { recursive: true });
-  writeFileSync(`test-results/performance/video-playback${FORMAT === 'webm' ? '' : `-${FORMAT}`}.json`, JSON.stringify(report, null, 2));
+  writeFileSync(`test-results/performance/video-playback${FORMAT === 'webm' ? '' : `-${FORMAT}`}${S3 ? '-s3' : ''}.json`, JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   await pool.end();
 });
@@ -82,7 +89,7 @@ for (const mbps of NETWORKS) for (const ranges of [true, false]) {
     }
     if (!ranges) await page.route(`**/*.${EXT}*`, (route) => { const headers = { ...route.request().headers() }; delete headers.range; return route.continue({ headers }); });
     const media = [];
-    page.on('response', (response) => { if (response.url().includes(`.${EXT}`)) media.push({ status: response.status(), range: response.request().headers().range || null }); });
+    page.on('response', (response) => { if (response.url().includes(`.${EXT}`)) media.push({ host: new URL(response.url()).host, status: response.status(), range: response.request().headers().range || null }); });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`/videos/${videoId}`, { waitUntil: 'commit' });
@@ -106,7 +113,7 @@ for (const mbps of NETWORKS) for (const ranges of [true, false]) {
       network: mbps ? `${mbps} Mbit/s, 20 ms` : 'unthrottled (localhost)', rangeRequests: ranges, videoBytes,
       timeToFirstFrameMs: log.loadeddata, timeToPlayingMs: log.playing, rebuffers: log.stalls.length, stalledAtEndOfWatch: log.stillStalled, stalledMs: log.stalls.reduce((a, b) => a + b, 0),
       timeline, playedSeconds: Math.round(watched.currentTime * 10) / 10, seekMs: log.seeks[0] ?? null,
-      mediaRequests: media.length, partialResponses: media.filter((m) => m.status === 206).length, rangeHeadersSent: media.filter((m) => m.range).length,
+      mediaHosts: [...new Set(media.map((m) => m.host))], mediaRequests: media.length, partialResponses: media.filter((m) => m.status === 206).length, rangeHeadersSent: media.filter((m) => m.range).length,
     };
     report.scenarios.push(row);
     await context.close();
