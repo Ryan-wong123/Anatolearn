@@ -1432,3 +1432,18 @@ Rig: Docker Engine and Compose from the session, the development stack (PostgreS
 - **Corruption controls (each makes verify exit 1):** flipping three bytes in `database.dump` (`database.dump: FAILED`), flipping one byte in `assets.tar.gz` (`assets.tar.gz: FAILED`), editing `counts.json` (`counts.json: FAILED`), and editing `counts.json` with `SHA256SUMS` regenerated so only the restore comparison can catch it (`counts.json restored-counts.json differ`). Two of my first attempts did not actually change the files and passed, which is why each tamper was checked with `cmp`.
 - **Findings:** `verify` cannot be run twice on the same snapshot (the second run stops at `mkdir restored-assets: File exists`), so re-verifying needs the folder removed; snapshot names must match `snapshot-YYYYMMDD-HHMMSS`. Neither affects the backup itself. The earlier finding stands (`restore-test.sh` exits 0 after an earlier failed backup).
 - **Not done:** the Alpine `ops/backup` image could not be built (`dl-cdn.alpinelinux.org` is blocked by the session's network policy), so `backup.sh` was exercised only natively against MinIO (T045), not inside its container; no Kubernetes cluster; no real AWS S3, IAM role or lifecycle rule. T039 stays open for those.
+
+## Video playback through S3 presigned links (T044, S3 path) — 11 December 2026
+
+`STORAGE_DRIVER=s3 PERF_VIDEO_FORMAT=mp4 npm run test:perf -- video-playback` with the clip uploaded to a MinIO bucket (local PostgreSQL, MinIO on 127.0.0.1:9100 with CORS for the page origin). The backend answers `/api/assets/link` with a presigned URL and the browser streams the video straight from MinIO (each scenario records the media host: `127.0.0.1:9100` besides the page origin that serves the link request). 6 of 6 scenarios pass.
+
+| Network | Range | First frame, S3 | First frame, local storage (10 Dec) | Seek to middle, S3 |
+|---|---|---|---|---|
+| localhost | allowed | 0.55 s | 0.24 s | 0.09 s |
+| localhost | stripped | 0.57 s | 0.58 s | 0.10 s |
+| 20 Mbit/s | allowed | 0.73 s | 0.70 s | 0.09 s |
+| 20 Mbit/s | stripped | 5.2 s | 5.2 s | 0.08 s |
+| 4 Mbit/s | allowed | 0.99 s | 0.98 s | 3.6 s |
+| 4 Mbit/s | stripped | 23.4 s | 23.3 s | 20.2 s |
+
+Findings: the presigned path performs the same as API streaming once a speed limit applies, because the limit, not the server, is the bottleneck; unthrottled it adds about 0.3 s to the first frame (one extra request for the link plus the redirect to another origin). MinIO honours Range (206 responses with Range allowed), so seeking works the same. One rebuffer of about 0.1 s occurs at 4 Mbit/s as in local storage. This is a local S3-compatible server, not AWS S3 or CloudFront, so latency and edge caching are not represented. T044 now waits only for your acceptance numbers and, optionally, a run against the real bucket or CDN.
