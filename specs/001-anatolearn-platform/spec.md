@@ -232,7 +232,7 @@ IDs are the PRD's. Optional or "where technically feasible" wording is preserved
 - **NFR-6**: The system shall provide smooth zooming, rotating, and interaction with 3D models under normal usage conditions.
 - **NFR-7**: The system shall load and show a standard-sized 3D model (source file up to 50 MB) within 1 second on a first visit, measured on a reference setup of a GPU-equipped lab or campus PC on a wired or Wi-Fi connection of at least 500 Mbit/s with at most 20 ms round-trip time to the storage region or content edge. The 1-second target applies to the delivery copy of the model; the original file stays available for download.
 - **NFR-8**: The system shall support concurrent access by about 1,000 student users during teaching sessions, of whom about half are loading a model or video at the same moment.
-- **NFR-9**: The system shall provide responsive playback for animated educational videos.
+- **NFR-9**: The system shall provide responsive playback for animated educational videos: for a 20 MB video on a first visit the first frame appears within 2 seconds at 4 Mbit/s and faster, when Range requests reach the server (owner decision, 2026-12-11; checked by `anatolearn/tests/performance/video-playback.spec.mjs`). Rebuffering and the no-Range case are measured and reported but have no limit.
 - **NFR-9a**: Video playback shall expose any teacher-supplied caption track through native player controls.
 - **NFR-29**: Text and interactive controls shall maintain readable contrast in light and dark themes, including on translucent viewer panels.
 - **NFR-10**: The system shall be designed to minimise 3D model loading latency through appropriate database structure and storage optimisation.

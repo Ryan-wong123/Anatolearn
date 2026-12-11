@@ -1447,3 +1447,11 @@ Rig: Docker Engine and Compose from the session, the development stack (PostgreS
 | 4 Mbit/s | stripped | 23.4 s | 23.3 s | 20.2 s |
 
 Findings: the presigned path performs the same as API streaming once a speed limit applies, because the limit, not the server, is the bottleneck; unthrottled it adds about 0.3 s to the first frame (one extra request for the link plus the redirect to another origin). MinIO honours Range (206 responses with Range allowed), so seeking works the same. One rebuffer of about 0.1 s occurs at 4 Mbit/s as in local storage. This is a local S3-compatible server, not AWS S3 or CloudFront, so latency and edge caching are not represented. T044 now waits only for your acceptance numbers and, optionally, a run against the real bucket or CDN.
+
+## Video first-frame limit set to 2 s (T044 closed, T059 opened) — 11 December 2026
+
+Owner decision: the first frame appears within 2 seconds for a 20 MB video on a first visit. `video-playback.spec.mjs` now enforces this by default in every scenario where Range requests reach the server (a proxy that strips Range is measured and reported but not limited, as are rebuffers; `PERF_ENFORCE=1` applies both to all scenarios). Spec NFR-9 states the limit.
+
+- **WebM (default clip):** 5 of 6 pass; **4 Mbit/s with Range fails at 2.35 s** (limit 2 s). Moving the WebM index to the front (`-cues_to_front 1`) does not help the first frame (2.36 s) but cuts seeking from about 3.5 s to 0.4 s. The owner chose to keep the limit strict for every speed and format, so the failure stays visible and is tracked as T059.
+- **MP4 (index at the front):** first frame 0.24 to 1.0 s at every speed (see the 10 December table), within the limit; the run under enforcement is recorded below.
+- Other formats and the S3 path were measured on 10 and 11 December; with Range allowed they are all within 2 s except WebM at 4 Mbit/s.

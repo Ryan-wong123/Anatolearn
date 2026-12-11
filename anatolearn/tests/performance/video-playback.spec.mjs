@@ -10,13 +10,15 @@ import { cleanup, createUser, newStamp, pool, signIn } from '../e2e/helpers.mjs'
 // cached), the time from opening the player page to the first decoded frame and to playback starting, and the number and total length
 // of rebuffering stalls during PLAY_SECONDS of playback; and the time to land a seek, with the browser's Range requests allowed and
 // then stripped (so the server answers 200 with the whole file). It runs at each speed in PERF_VIDEO_NETWORKS. "Responsive" is not yet
-// defined with the owner, so this reports and fails only with PERF_ENFORCE=1 (limits PERF_FIRST_FRAME_MS and PERF_MAX_REBUFFERS).
+// agreed with the owner on 2026-12-11: the first frame appears within 2 s (PERF_FIRST_FRAME_MS) at every speed tested when the server
+// answers Range requests, which this test always enforces. The scenarios with Range stripped show what a proxy that breaks Range
+// costs and stay report-only, as do rebuffers, unless PERF_ENFORCE=1 (then both apply to every scenario, with PERF_MAX_REBUFFERS).
 // Writes test-results/performance/video-playback.json. Settings (environment):
 //   PERF_VIDEO_MB        size of the generated video (default 20); needs ffmpeg unless PERF_VIDEO_FILE points at a WebM
 //   PERF_VIDEO_FILE      use this WebM instead of generating one
 //   PERF_VIDEO_NETWORKS  comma-separated Mbit/s to throttle to, 0 meaning unthrottled localhost (default "0,20,4")
 //   PERF_PLAY_SECONDS    playback time to watch for stalls (default 10)
-//   PERF_FIRST_FRAME_MS  limit for time to first frame with PERF_ENFORCE=1 (default 2000)
+//   PERF_FIRST_FRAME_MS  limit for time to first frame (default 2000; always enforced when Range is allowed)
 //   PERF_MAX_REBUFFERS   limit for stalls with PERF_ENFORCE=1 (default 0)
 const VIDEO_MB = Number(process.env.PERF_VIDEO_MB || 20);
 const NETWORKS = (process.env.PERF_VIDEO_NETWORKS || '0,20,4').split(',').map(Number);
@@ -122,9 +124,7 @@ for (const mbps of NETWORKS) for (const ranges of [true, false]) {
     expect(row.playedSeconds, 'playback began at the start and ran in real time').toBeLessThan(PLAY_SECONDS + 3);
     if (ranges) expect(row.rangeHeadersSent, 'the browser used Range requests').toBeGreaterThan(0);
     else expect(row.rangeHeadersSent, 'Range requests were stripped').toBe(0);
-    if (process.env.PERF_ENFORCE === '1') {
-      expect(row.timeToFirstFrameMs, 'time to first frame').toBeLessThanOrEqual(FIRST_FRAME_MS);
-      expect(row.rebuffers, 'rebuffers').toBeLessThanOrEqual(MAX_REBUFFERS);
-    }
+    if (ranges || process.env.PERF_ENFORCE === '1') expect(row.timeToFirstFrameMs, 'time to first frame').toBeLessThanOrEqual(FIRST_FRAME_MS);
+    if (process.env.PERF_ENFORCE === '1') expect(row.rebuffers, 'rebuffers').toBeLessThanOrEqual(MAX_REBUFFERS);
   });
 }
