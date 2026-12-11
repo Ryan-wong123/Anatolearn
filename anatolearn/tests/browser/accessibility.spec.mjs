@@ -68,7 +68,7 @@ test('teacher dialog isolation, keyboard trap and return focus', async ({ page }
   const dialog = page.getByRole('dialog', { name: 'Upload Model' });
   const close = dialog.getByRole('button', { name: 'Close dialog' });
   await expect(close).toBeFocused();
-  expect(await page.locator('nav').evaluate(element => Boolean(element.closest('[inert]')))).toBe(true);
+  expect(await page.getByRole('navigation', { name: 'Main navigation' }).evaluate(element => Boolean(element.closest('[inert]')))).toBe(true);
   await close.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Upload', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -168,13 +168,15 @@ test('student quiz keyboard submission and accessible result', async ({ page }, 
   const heading = page.getByText(fixture().stamp, { exact: true });
   const card = heading.locator('..').locator('..');
   await card.getByRole('button', { name: 'Start Quiz', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  const answer = dialog.getByRole('radio', { name: /Femur/ });
+  // The attempt is a page, not a dialog; submitting asks for confirmation first.
+  const answer = page.getByRole('radio', { name: /Femur/ });
   await answer.press('Space');
   await expect(answer).toBeChecked();
   await audit(page, testInfo, 'quiz-attempt');
-  await dialog.getByRole('button', { name: 'Submit', exact: true }).press('Enter');
-  await expect(dialog).toContainText('You scored 100%');
+  await page.getByRole('button', { name: /^Submit Quiz$/ }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Quiz Submission Confirmation' })).toBeVisible();
+  await page.getByRole('button', { name: /^Submit Quiz$/ }).press('Enter');
+  await expect(page.getByText('You scored 100%')).toBeVisible();
   await audit(page, testInfo, 'quiz-result');
 });
 
