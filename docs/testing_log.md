@@ -1412,3 +1412,14 @@ The session runs in a Linux container and no computer is connected to it (`list_
 ## `.uasset` decision (T022) — 11 December 2026
 
 Owner decision: keep "export to GLB first"; no conversion. Recorded in spec Assumptions (2026-12-11, reading "where technically feasible" in FR-31, FR-47 and NFR-18 as excluding `.uasset`) and in the `docs/3d_model_tools.md` format table. No code change: the existing tests already pin the behaviour (`uploadRejection.integration.test.js` refuses `level.uasset` with the Unreal/GLB message, `importSources.integration.test.js` refuses `model.uasset`).
+
+## `test:browser` against the Docker Compose app and `test:e2e` (T004 closed) — 11 December 2026
+
+Docker Engine 29.9 was started inside the session (`dockerd`) and `docker compose up -d --build` brought up PostgreSQL, Redis, the backend and the Vite frontend. The image builds needed the session's proxy and CA, which build containers do not get by default: a throwaway compose override outside the repository set `network: host`, the proxy build arguments and the CA bundle (`NODE_EXTRA_CA_CERTS`) for the two `npm install` steps. No repository file changed for this.
+
+- `npm run test:e2e` (self-contained, Chromium): 43 of 43 (10 December run).
+- `npm run test:browser` (Playwright + axe against `http://localhost:5173`, 10 tests per browser): Chrome 10 of 10, WebKit 10 of 10, Firefox 10 of 10 headed under `xvfb-run -a --headed`. Headless Firefox fails the viewer test (no WebGL on this GPU-less rig: the model never loads, so the label button is missing), the same cause as in earlier Firefox runs; Edge is not installed here, so the `edge` project did not run (it is Chromium with a different channel).
+- Console errors: the tests assert none and pass.
+- Two tests were stale against the current app and were fixed, not the app: the teacher dialog test looked up a single `nav` but the footer now adds a "Legal" `nav` (it now selects "Main navigation"), and the quiz test expected a dialog but the attempt is a page with a submit confirmation step (as in the e2e suite). Both now pass in all three browsers.
+- Lesson: the compose backend's login rate limiter lives in Redis, so after about one full run, sign-ins fail until it is cleared (`docker compose exec redis redis-cli flushall`) or the window passes. The suite reset it between browsers.
+- The Chrome project rewrites `docs/verification/playwright-dashboard-dark.png` and the backend container creates `anatolearn/public/captions/` through the mounted folder; neither was committed.

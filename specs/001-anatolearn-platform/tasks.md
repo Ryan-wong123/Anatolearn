@@ -19,7 +19,7 @@
 - [x] T001 [CC] Clear frontend lint errors so CI lint passes (`anatolearn/src/components/viewer/StudyModeControls.tsx`, `anatolearn/src/components/quiz/ThreeDQuestion.tsx`, `anatolearn/src/pages/Quizzes.tsx`); evidence: `docs/testing_log.md` entry of 6 December 2026
 - [x] T002 [CC] Initialise Spec Kit, add the constitution, spec and plan (`.specify/`, `specs/001-anatolearn-platform/`)
 - [x] T003 [CC] Run the database-backed suites and record results: `npm run migrate`, `npm run test:integration`, `npm run test:cache` in `anatolearn/backend` (quickstart section 2); append to `docs/testing_log.md` — done 2026-12-06: migrations applied (26), `test:integration` 92/92, `test:cache` 1/1 against local PostgreSQL 16 and Redis
-- [ ] T004 [P] [CC] (partial 2026-12-06: `test:e2e` 7/7 pass; `test:browser` cannot run without the Docker Compose app, still open) Run `npm run test:browser` and `npm run test:e2e` in `anatolearn` and record pass/fail counts and any console errors in `docs/testing_log.md` (quickstart section 3)
+- [x] T004 [P] [CC] (done 2026-12-11: `test:e2e` 43 of 43 in Chromium, `test:browser` 10 of 10 in Chrome, Firefox (headed) and WebKit against the Docker Compose app; Edge not installed, see testing log) Run `npm run test:browser` and `npm run test:e2e` in `anatolearn` and record pass/fail counts and any console errors in `docs/testing_log.md` (quickstart section 3)
 
 **Checkpoint**: baseline recorded; later regressions can be told apart from existing failures.
 
@@ -167,7 +167,7 @@
 ## Notes
 
 - Completion status follows `AGENTS.md` section 5.1: check a box only when implementation, verification and documentation are done; reopen it if the criteria stop holding.
-- Task counts: 58 tasks (48 checked, 10 open) including Phases 11 and 12 (convergence, 2026-12-07 and 2026-12-08); T038 and T053 were run on 2026-12-07 against the open tasks; run them once more when T039-T045 close. Each user story phase has at least one verification task.
+- Task counts: 58 tasks (49 checked, 9 open) including Phases 11 and 12 (convergence, 2026-12-07 and 2026-12-08); T038 and T053 were run on 2026-12-07 against the open tasks; run them once more when T039-T045 close. Each user story phase has at least one verification task.
 
 ## Phase 11: Convergence
 
