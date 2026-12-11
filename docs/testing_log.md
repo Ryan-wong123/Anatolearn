@@ -1455,3 +1455,9 @@ Owner decision: the first frame appears within 2 seconds for a 20 MB video on a 
 - **WebM (default clip):** 5 of 6 pass; **4 Mbit/s with Range fails at 2.35 s** (limit 2 s). Moving the WebM index to the front (`-cues_to_front 1`) does not help the first frame (2.36 s) but cuts seeking from about 3.5 s to 0.4 s. The owner chose to keep the limit strict for every speed and format, so the failure stays visible and is tracked as T059.
 - **MP4 (index at the front):** first frame 0.24 to 1.0 s at every speed (see the 10 December table), within the limit; the run under enforcement is recorded below.
 - Other formats and the S3 path were measured on 10 and 11 December; with Range allowed they are all within 2 s except WebM at 4 Mbit/s.
+
+## WebM first-frame gap, guidance chosen (T059 closed) — 11 December 2026
+
+Experiments at 4 Mbit/s with Range requests, 20 MB 720p clips, first frame: WebM as ffmpeg writes it 2.35 s; seek index moved to the front (`-cues_to_front 1`) 2.36 s (seeking improves from about 3.5 s to 0.4 s); smaller clusters 2.33 s; half the bitrate (1.5 Mbit/s) 1.97 s; bitrate capped like the MP4 clip (`-maxrate`, `-bufsize`) 1.9 to 2.0 s; VP9 2.19 s with 8 rebuffers; MP4 with its index at the front about 1.0 s. So WebM is the slower container in Chromium here, not a bad encoding.
+
+Owner decision: advise teachers instead of converting on the server. Changes: the video upload form says "MP4 (H.264) starts playing fastest, especially on slow connections" and the file field is described by it (`aria-describedby`; checked in `tests/e2e/teacher-journey.spec.mjs`, which fails without the text); the benchmark limits the first frame to 2 s for MP4 at every speed and for WebM from 20 Mbit/s up, and reports WebM at 4 Mbit/s without a limit; spec NFR-9 says so. Not done: server-side conversion to MP4 (would need ffmpeg in the backend image).

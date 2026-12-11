@@ -453,13 +453,14 @@ export default function Videos() {
                 <div className="mt-1 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                   <input
                     aria-label="Video file"
+                    aria-describedby="videos-format-help"
                     type="file"
                     accept=".mp4,.webm"
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                     className="bg-white dark:bg-slate-900 w-full text-sm text-slate-600 dark:text-slate-400"
                   />
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-2">
-                    Supported formats: .mp4, .webm
+                  <p id="videos-format-help" className="text-xs text-slate-600 dark:text-slate-400 mt-2">
+                    Supported formats: .mp4, .webm. MP4 (H.264) starts playing fastest, especially on slow connections.
                   </p>
                   {uploadFile && (
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 font-medium">

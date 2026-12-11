@@ -68,6 +68,7 @@ test('a teacher publishes a model with a labelled, linked video in one session a
   await teacherPage.getByRole('button', { name: /Upload Video/ }).first().click();
   const upload = teacherPage.getByRole('dialog');
   await upload.getByLabel('Title', { exact: true }).fill(videoTitle);
+  await expect(upload.getByLabel('Video file')).toHaveAccessibleDescription(/MP4 \(H\.264\) starts playing fastest/);   // T059 advice, read out with the file field
   await upload.getByLabel('Video file').setInputFiles(fileURLToPath(new URL('../fixtures/clip.webm', import.meta.url)));
   await upload.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(teacherPage.getByText(videoTitle, { exact: true })).toBeVisible();
