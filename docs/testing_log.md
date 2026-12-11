@@ -1408,3 +1408,7 @@ Findings: with Range the format hardly matters (about 1 s even at 4 Mbit/s). Wit
 ## Real Safari (T056) — not run, runbook written — 10 December 2026
 
 The session runs in a Linux container and no computer is connected to it (`list_computer_folders` returned no folders), so macOS and iOS Safari could not be driven. T056 stays open. `docs/safari_check.md` holds the setup, a 10-row checklist (sign in, gallery selects with keyboard focus, camera controls and reset, labels, video seek and captions, quiz with a 3D question, library, teacher upload and publish, dialogs, light and dark mode) and what to record. Run it on one Mac and one iPhone or iPad, paste the versions, results and console errors into this log, then tick T056.
+
+## `.uasset` decision (T022) — 11 December 2026
+
+Owner decision: keep "export to GLB first"; no conversion. Recorded in spec Assumptions (2026-12-11, reading "where technically feasible" in FR-31, FR-47 and NFR-18 as excluding `.uasset`) and in the `docs/3d_model_tools.md` format table. No code change: the existing tests already pin the behaviour (`uploadRejection.integration.test.js` refuses `level.uasset` with the Unreal/GLB message, `importSources.integration.test.js` refuses `model.uasset`).

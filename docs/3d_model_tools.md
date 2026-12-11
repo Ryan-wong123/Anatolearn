@@ -31,7 +31,7 @@ A file is accepted when its extension is `.glb`, `.gltf`, `.obj` or `.usdz` and 
 | OBJ | Accepted: CRLF line endings, texture coordinates, normals, a material reference and relative (negative) face indices all pass. The `.mtl` file and textures are not uploaded, so the model shows without its materials. | Use GLB when the look matters. |
 | USDZ | Accepted when it is a valid archive containing a USD scene. | |
 | `.fbx`, `.blend`, `.dae`, `.stl`, `.ply`, `.3ds`, `.step`, `.max`, `.c4d`, `.ma`, `.mb`, `.abc`, `.x3d`, `.wrl` | Refused: "Files in .fbx format must be exported to GLB from the program that made them first…" (the extension is named). | Export to GLB from Blender or the source program. |
-| `.uasset` | Refused: "…Export Unreal .uasset files to GLB first." (see T022, owner decision) | |
+| `.uasset` | Refused with 400: "…Export Unreal .uasset files to GLB first." Owner decision, 11 December 2026 (T022): this stays; the platform does not convert Unreal packages. | In Unreal, use the glTF exporter (or export to FBX and convert to GLB in Blender), then upload the GLB. |
 | A file whose content does not match its name (a glTF saved as `.glb`, a zip renamed `.glb`, a truncated GLB) | Refused as an invalid GLB or glTF. | Export again. |
 
 Checked by `backend/tests/importSources.integration.test.js` (the API, including that the owner can fetch the stored file byte for byte) and `tests/e2e/import-sources.spec.mjs` (the viewer draws each accepted variant with no console error). Sketchfab-style files are built by `backend/tests/helpers/makeSketchfabGlb.js`; no file was downloaded from Sketchfab. Models must be used with the permission of their author.
